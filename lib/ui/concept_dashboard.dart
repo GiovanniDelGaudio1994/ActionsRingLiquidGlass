@@ -312,7 +312,10 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
             'Interfaccia traslucida e moderna',
             trailing: Switch(
               value: _vetro,
-              onChanged: (value) => setState(() => _vetro = value),
+              onChanged: (value) {
+                setState(() => _vetro = value);
+                _salvaPreferenze();
+              },
               activeThumbColor: const Color(0xFF1679FF),
             ),
           )),
@@ -322,16 +325,18 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
             '8 azioni · Menu circolare nella dashboard',
             trailing: const Icon(Icons.chevron_right,
                 color: Color(0xFF42649A)),
-            onTap: () => setState(() => _visibile = !_visibile),
+            onTap: () {
+              setState(() => _visibile = !_visibile);
+              _salvaPreferenze();
+            },
           )),
           const SizedBox(height: 10),
           SizedBox(height: 75, child: _rigaImpostazione(
             Icons.layers_outlined, 'Profiles',
-            'Profili contestuali: in sviluppo',
+            'Profilo attivo: $_profilo',
             trailing: const Icon(Icons.chevron_right,
                 color: Color(0xFF42649A)),
-            onTap: () => setState(() =>
-              _messaggio = 'Profili configurabili: funzionalità in roadmap.'),
+            onTap: () => setState(() => _sezione = 2),
           )),
           const Spacer(),
           Text(_messaggio, maxLines: 1,
