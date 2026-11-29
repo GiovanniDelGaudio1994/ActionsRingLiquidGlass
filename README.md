@@ -2,7 +2,7 @@
 
 **Un launcher radiale open source per desktop**, sviluppato in Flutter/Dart. Il progetto nasce per attivare un menu personalizzato con il pulsante superiore del Logitech MX Master 2S e si estende a mouse e trackpad.
 
-> **Versione 0.3.5 UI Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
+> **Versione 0.3.6 UI Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
 
 ![GlassRing Studio — concept ufficiale Liquid Glass](assets/glassring-official-concept.jpg)
 
@@ -22,7 +22,7 @@
 
 - Il menu radiale è **dentro la finestra**, non ancora un overlay autonomo in corrispondenza del cursore.
 - La dashboard usa un layout di riferimento scalabile: il design è orientato al desktop e può risultare piccolo sugli schermi stretti.
-- Le immagini dei mouse sono ritagli dell'illustrazione del concept, non fotografie isolate dei prodotti.
+- Le immagini dei quattro mouse sono **illustrazioni scontornate dal concept**, generate e pubblicate in PNG trasparente; non sono fotografie ufficiali dei prodotti.
 - La v0.3.2 è stata avviata sul Mac; la v0.3.5 sostituisce il rendering dei settori con otto ClipPath indipendenti, evitando le lenti invisibili osservate su macOS, e separa Ring e pannello destro. È necessaria una nuova verifica grafica macOS.
 - Il rilevamento dei nomi HID è una **prima implementazione sperimentale**: se macOS fornisce un nome diverso, un dispositivo fisicamente collegato può apparire non rilevato. Non sono ancora disponibili lettura batteria e riconoscimento universale.
 - Il ricevitore del Function Trackpad K304 è in analisi: la coppia USB `05AC:0265` è **un identificativo candidato**, non una firma esclusiva verificata.
@@ -83,3 +83,7 @@ Se Xcode segnala un deployment target troppo vecchio, consultare [INSTALLAZIONE_
 Codice distribuito con **GNU AGPL-3.0-only** (consultare `LICENSE`). Logitech e Apple sono marchi dei rispettivi titolari; GlassRing è un progetto indipendente, non affiliato ai produttori. Non includiamo fotografie di prodotti prese da siti terzi senza licenza di redistribuzione.
 
 **Autore:** Giovanni Del Gaudio · [Portfolio](https://giovannidelgaudio.it/) · [Profilo GitHub](https://github.com/GiovanniDelGaudio1994)
+
+### Asset mouse offline (v0.3.6)
+
+Le quattro illustrazioni trasparenti si trovano in `assets/devices/` e vengono caricate da `ConceptMouse` tramite `Image.asset`. Se un modello non ha un'illustrazione, la UI mostra un'icona neutra, senza inventare una foto del prodotto. Lo script `tools/genera_immagini_mouse.py` rigenera le risorse partendo dal concept ufficiale.
