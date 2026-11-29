@@ -2,7 +2,7 @@
 
 **Un launcher radiale open source per desktop**, sviluppato in Flutter/Dart. Il progetto nasce per attivare un menu personalizzato con il pulsante superiore del Logitech MX Master 2S e si estende a mouse e trackpad.
 
-> **Versione 0.3.6 UI Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
+> **Versione 0.4.0 Overlay Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
 
 ![GlassRing Studio — concept ufficiale Liquid Glass](assets/glassring-official-concept.jpg)
 
@@ -87,3 +87,13 @@ Codice distribuito con **GNU AGPL-3.0-only** (consultare `LICENSE`). Logitech e 
 ### Asset mouse offline (v0.3.6)
 
 Le quattro illustrazioni trasparenti si trovano in `assets/devices/` e vengono caricate da `ConceptMouse` tramite `Image.asset`. Se un modello non ha un'illustrazione, la UI mostra un'icona neutra, senza inventare una foto del prodotto. Lo script `tools/genera_immagini_mouse.py` rigenera le risorse partendo dal concept ufficiale.
+
+## Action Ring fluttuante — v0.4.0 Preview
+
+GlassRing registra la scorciatoia globale **Control + Option + G** con `hotkey_manager`. Quando l'app è in esecuzione, la scorciatoia trasforma temporaneamente la finestra in un **Action Ring compatto, centrato e sempre in primo piano**, con sfondo trasparente su macOS tramite AppKit. Il Ring entra con un'animazione di scala e dissolvenza, offre le otto azioni configurate, si chiude premendo Esc o nuovamente la scorciatoia e ripristina la dashboard quando necessario.
+
+Per usare il **clic della rotella del Logitech MX Master 2S**, associa quel pulsante alla scorciatoia `Ctrl + Option + G` nelle impostazioni di Logitech Options/Options+, se il software e il profilo del mouse consentono la rimappatura. L'app non intercetta direttamente e indiscriminatamente il clic centrale HID: senza tale assegnazione, il clic centrale conserva il suo normale comportamento.
+
+Puoi scegliere **Modalità discreta** nella dashboard per nasconderla senza chiudere il processo. La hotkey rimane registrata; al termine di un'azione, la finestra torna nascosta, così torni all'applicazione che stavi usando. Il pulsante **Dashboard** presente nell'overlay riapre le impostazioni.
+
+La configurazione nativa viene applicata da `bash scripts/aggiorna_glassring.sh --run`: lo script `scripts/fix_macos_overlay.sh` integra un canale `glassring/window` nel `MainFlutterWindow.swift` generato localmente, mantenendo un backup. La versione va ancora collaudata sul Mac prima di considerare la trasparenza e la gestione della finestra definitive.
