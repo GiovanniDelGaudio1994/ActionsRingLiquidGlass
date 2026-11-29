@@ -464,7 +464,7 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
               builder: (context, scala, child) => Transform.scale(
                 scale: scala,
                 child: Opacity(
-                  opacity: ((scala - .72) / .28).clamp(0, 1),
+                  opacity: ((scala - .72) / .28).clamp(0.0, 1.0),
                   child: child,
                 ),
               ),
