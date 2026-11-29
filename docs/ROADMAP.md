@@ -22,3 +22,8 @@
 
 - [x] v0.3.6: immagini mouse trasparenti offline e ombre di appoggio dedicate
 - [ ] Sostituire le illustrazioni con rendering 3D indipendenti e verificati per ciascun modello
+
+- [x] v0.4.0 Preview: overlay compatto con finestra trasparente, animazione di comparsa e riutilizzo del Ring interattivo
+- [x] Modalità discreta con hotkey globale e ripristino delle dimensioni della dashboard
+- [ ] Verifica su Mac reale del click rotella mappato a Ctrl + Option + G, focus, trasparenza e fullscreen
+- [ ] Opzione di comparsa vicino al cursore anziché al centro
