@@ -1,32 +1,71 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glassring/services/azioni.dart';
 import 'package:glassring/ui/concept_dashboard.dart';
 
-/// Test di regressione v0.3.5:
-/// ogni icona del Ring deve avere sotto un settore vetroso indipendente.
-/// Non sostituisce il controllo visivo sul renderer macOS.
+/// Test UI del Ring: i pulsanti sono settori, non semplici rettangoli.
+/// Il test grafico finale dell'effetto Liquid Glass resta da fare su macOS.
 void main() {
-  testWidgets('Il Ring usa otto ClipPath e otto azioni', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: RingUfficiale(
-              diametro: 530,
-              attivo: 0,
-              azioni: azioniRing,
-              accento: Colors.cyan,
-              onSelezione: (_) {},
-            ),
-          ),
-        ),
-      ),
-    );
-
+  testWidgets('Otto lenti indipendenti e otto azioni', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Center(child: RingUfficiale(
+        diametro: 530,
+        attivo: 0,
+        azioni: azioniRing,
+        accento: Colors.cyan,
+        onSelezione: (_) {},
+      ))),
+    ));
     expect(find.byType(ClipPath), findsNWidgets(8));
     for (final azione in azioniRing) {
       expect(find.text(azione.titolo), findsOneWidget);
     }
+  });
+
+  testWidgets('Il centro non esegue azioni; la lente Code sì',
+      (tester) async {
+    final selezionate = <int>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Center(child: RingUfficiale(
+        diametro: 530,
+        attivo: 0,
+        azioni: azioniRing,
+        accento: Colors.cyan,
+        onSelezione: selezionate.add,
+      ))),
+    ));
+
+    final origine = tester.getTopLeft(find.byType(RingUfficiale));
+    await tester.tapAt(origine + const Offset(265, 265));
+    expect(selezionate, isEmpty);
+
+    await tester.tapAt(origine + const Offset(265, 95));
+    expect(selezionate, [0]);
+  });
+
+  testWidgets('Hover cambia la preview centrale senza eseguire',
+      (tester) async {
+    final selezionate = <int>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Center(child: RingUfficiale(
+        diametro: 530,
+        attivo: 0,
+        azioni: azioniRing,
+        accento: Colors.cyan,
+        onSelezione: selezionate.add,
+      ))),
+    ));
+    final origine = tester.getTopLeft(find.byType(RingUfficiale));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: origine + const Offset(265, 265));
+    await mouse.moveTo(origine + const Offset(385, 145));
+    await tester.pump(const Duration(milliseconds: 230));
+
+    // Un'etichetta sul settore e una nella preview centrale.
+    expect(find.text('Terminal'), findsNWidgets(2));
+    expect(selezionate, isEmpty);
+    await mouse.removePointer();
   });
 }
