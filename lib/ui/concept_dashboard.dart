@@ -457,8 +457,11 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
       Row(children: [
         SizedBox(
           width: 215, height: 215,
-          child: Center(child: ConceptMouse(
-            dispositivo: dispositivo, width: 190, height: 210)),
+          child: Center(
+            child: ConceptMouse(
+              dispositivo: dispositivo, width: 190, height: 208,
+            ),
+          ),
         ),
         Expanded(child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 10, 14, 10),
@@ -966,73 +969,95 @@ class _ContorniRingPainter extends CustomPainter {
 
 /// Ritaglia dal concept originale SOLO la zona illustrativa del mouse.
 /// Non dipende da URL esterni. Se manca l'asset mostra un'icona semantica.
+/// Illustrazione isolata del modello. Non usa ritagli dello screenshot:
+/// ogni PNG ha sfondo trasparente ed è incluso nel pacchetto offline.
+/// I nomi nel catalogo non rappresentano una connessione hardware rilevata.
 class ConceptMouse extends StatelessWidget {
   const ConceptMouse({
-    super.key, required this.dispositivo,
-    required this.width, required this.height,
+    super.key,
+    required this.dispositivo,
+    required this.width,
+    required this.height,
   });
 
   final DispositivoCatalogo dispositivo;
   final double width;
   final double height;
 
-  static Future<ui.Image>? _immagineCondivisa;
+  String? get _risorsa {
+    final nome = dispositivo.nome.toLowerCase();
+    if (nome.contains('mx master 2s')) {
+      return 'assets/devices/mx_master_2s.png';
+    }
+    if (nome.contains('mx master 3s')) {
+      return 'assets/devices/mx_master_3s.png';
+    }
+    if (nome.contains('mx anywhere 3')) {
+      return 'assets/devices/mx_anywhere_3.png';
+    }
+    if (nome.contains('mx vertical')) {
+      return 'assets/devices/mx_vertical.png';
+    }
+    return null;
+  }
 
-  static Future<ui.Image> _caricaImmagine() async {
-    final dati = await rootBundle.load('assets/glassring-official-concept.jpg');
-    final codec = await ui.instantiateImageCodec(
-        dati.buffer.asUint8List());
-    final frame = await codec.getNextFrame();
-    return frame.image;
+  Widget _placeholder() {
+    return Icon(
+      dispositivo.tipo == 'Trackpad'
+          ? Icons.touch_app_rounded
+          : Icons.mouse_rounded,
+      color: const Color(0xFF344D80).withValues(alpha: .75),
+      size: math.min(width, height) * .56,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (dispositivo.ritaglio == null) {
-      return SizedBox(width: width, height: height,
-        child: Icon(dispositivo.tipo == 'Trackpad'
-          ? Icons.touch_app_rounded : Icons.mouse_rounded,
-          color: const Color(0xFF2D477F), size: width * .65));
-    }
-    _immagineCondivisa ??= _caricaImmagine();
-    return FutureBuilder<ui.Image>(
-      future: _immagineCondivisa,
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return SizedBox(width: width, height: height,
-            child: const Icon(Icons.mouse_rounded,
-              size: 46, color: Color(0xFF284981)));
-        }
-        return SizedBox(
-          width: width, height: height,
-          child: CustomPaint(painter: _PittoreRitaglio(
-            immagine: snapshot.data!,
-            origine: dispositivo.ritaglio!,
-          )),
-        );
-      },
+    final file = _risorsa;
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Alone delicato dietro alla sagoma, senza sfondo rettangolare.
+          Positioned(
+            left: width * .13,
+            right: width * .13,
+            bottom: height * .09,
+            height: height * .30,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF3151A0).withValues(alpha: .17),
+                    blurRadius: 22,
+                    spreadRadius: 0,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (file == null)
+            _placeholder()
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+              child: Image.asset(
+                file,
+                width: width,
+                height: height,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                isAntiAlias: true,
+                errorBuilder: (context, error, stackTrace) => _placeholder(),
+              ),
+            ),
+        ],
+      ),
     );
   }
-}
-
-class _PittoreRitaglio extends CustomPainter {
-  const _PittoreRitaglio({required this.immagine, required this.origine});
-  final ui.Image immagine;
-  final Rect origine;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawImageRect(
-      immagine, origine,
-      Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.high,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _PittoreRitaglio oldDelegate) =>
-      oldDelegate.origine != origine ||
-      oldDelegate.immagine != immagine;
 }
 
 /// Sfondo interamente vettoriale: gradiente e nastri luminosi curvi.
