@@ -139,7 +139,6 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
       await windowManager.center();
       if (!mounted) return;
       setState(() => _modalitaOverlay = true);
-      await WidgetsBinding.instance.endOfFrame;
       await windowManager.show();
       await windowManager.focus();
     } catch (errore) {
