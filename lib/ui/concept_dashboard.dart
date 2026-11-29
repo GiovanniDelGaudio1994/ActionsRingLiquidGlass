@@ -952,6 +952,10 @@ class RingUfficiale extends StatefulWidget {
 class _StatoRingUfficiale extends State<RingUfficiale> {
   int? _sorvolato;
   int? _premuto;
+  Offset? _posizioneLuce;
+
+  // Movimento campionato: riduce i rebuild senza rendere scattoso il riflesso.
+  static const double _sogliaLuce = 7.0;
 
   /// Identifica un settore usando angolo + distanza dal centro.
   /// I gap angolari, il foro centrale e l'area esterna non sono cliccabili.
@@ -976,8 +980,13 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
 
   void _muovi(Offset posizione) {
     final prossimo = _indiceDaPunto(posizione);
-    if (_sorvolato != prossimo) {
-      setState(() => _sorvolato = prossimo);
+    final spostamento = _posizioneLuce == null
+        ? double.infinity : (posizione - _posizioneLuce!).distance;
+    if (_sorvolato != prossimo || spostamento >= _sogliaLuce) {
+      setState(() {
+        _sorvolato = prossimo;
+        _posizioneLuce = prossimo == null ? null : posizione;
+      });
     }
   }
 
@@ -986,6 +995,7 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
     setState(() {
       _sorvolato = settore;
       _premuto = settore;
+      _posizioneLuce = settore == null ? null : posizione;
     });
   }
 
@@ -995,6 +1005,7 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
     setState(() {
       _premuto = null;
       _sorvolato = completato;
+      _posizioneLuce = completato == null ? null : posizione;
     });
     // Si esegue soltanto se premi e rilasci sullo stesso spicchio.
     if (precedente != null && precedente == completato) {
@@ -1008,6 +1019,14 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
     final centro = diametro / 2;
     final raggioEtichette = diametro * .327;
     final evidenziato = _sorvolato ?? widget.attivo;
+    final riduciAnimazioni = MediaQuery.disableAnimationsOf(context);
+    // Coordinate normalizzate per i gradienti Flutter: da -1 a +1.
+    final luce = _posizioneLuce == null
+        ? const Alignment(-.45, -.75)
+        : Alignment(
+            ((_posizioneLuce!.dx / diametro) * 2 - 1).clamp(-1.0, 1.0),
+            ((_posizioneLuce!.dy / diametro) * 2 - 1).clamp(-1.0, 1.0),
+          );
 
     return SizedBox(
       width: diametro,
@@ -1019,6 +1038,7 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
         onExit: (_) => setState(() {
           _sorvolato = null;
           _premuto = null;
+          _posizioneLuce = null;
         }),
         child: Listener(
           behavior: HitTestBehavior.opaque,
@@ -1036,10 +1056,11 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                         end: settore == _premuto ? .25 :
                             settore == _sorvolato ? 1.0 : 0.0,
                       ),
-                      duration: const Duration(milliseconds: 175),
+                      duration: riduciAnimazioni
+                          ? Duration.zero : const Duration(milliseconds: 190),
                       curve: Curves.easeOutCubic,
                       builder: (context, intensita, child) {
-                        final scala = 1 + intensita * .024;
+                        final scala = 1 + intensita * .034;
                         return Transform.scale(
                           scale: scala,
                           child: ClipPath(
@@ -1084,13 +1105,45 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                                     stops: const [0, .49, 1],
                                   ),
                                 ),
-                                child: child,
+                                child: TweenAnimationBuilder<Alignment>(
+                                  // La luce speculare segue il puntatore e
+                                  // rallenta naturalmente vicino al centro.
+                                  tween: AlignmentTween(
+                                    end: settore == _sorvolato
+                                        ? luce : const Alignment(-.45, -.75),
+                                  ),
+                                  duration: riduciAnimazioni
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 110),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, puntoLuce, _) {
+                                    return DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: RadialGradient(
+                                          center: puntoLuce,
+                                          radius: .58,
+                                          colors: [
+                                            Colors.white.withValues(
+                                              alpha: settore == _sorvolato
+                                                  ? .53 : .14),
+                                            Colors.white.withValues(
+                                              alpha: settore == _sorvolato
+                                                  ? .16 : .04),
+                                            Colors.transparent,
+                                          ],
+                                          stops: const [0, .32, 1],
+                                        ),
+                                      ),
+                                      child: child,
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                           ),
                         );
                       },
-                      // Secondo riflesso, simile alla luce sul vetro curvo.
+                      // Trama speculare di base applicata a tutte le lenti.
                       child: const DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -1133,7 +1186,9 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                     child: AnimatedScale(
                       scale: indice == _premuto ? .93 :
                           indice == _sorvolato ? 1.085 : 1,
-                      duration: const Duration(milliseconds: 155),
+                      duration: riduciAnimazioni
+                          ? Duration.zero : const Duration(milliseconds: 175),
+                      curve: Curves.easeOutBack,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -1159,7 +1214,9 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                 height: 188,
                 child: IgnorePointer(
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 175),
+                    duration: riduciAnimazioni
+                        ? Duration.zero : const Duration(milliseconds: 230),
+                    curve: Curves.easeOutCubic,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: const RadialGradient(colors: [
