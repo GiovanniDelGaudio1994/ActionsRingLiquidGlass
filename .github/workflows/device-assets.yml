@@ -1,0 +1,35 @@
+name: Genera immagini trasparenti dei mouse
+
+on:
+  push:
+    paths:
+      - 'tools/genera_immagini_mouse.py'
+      - '.github/workflows/device-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  genera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Installa librerie per immagini
+        run: pip install --disable-pip-version-check Pillow numpy opencv-python-headless
+      - name: Genera quattro immagini trasparenti
+        run: python3 tools/genera_immagini_mouse.py
+      - name: Pubblica le risorse generate nel repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/devices/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m "assets: illustrazioni mouse scontornate dal concept"
+            git push origin HEAD:main
+          fi
