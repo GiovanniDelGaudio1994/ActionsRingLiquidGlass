@@ -735,55 +735,122 @@ class RingUfficiale extends StatelessWidget {
   }
 }
 
+/// I settori hanno bordi arrotondati e un bagliore separato dal riempimento.
+/// In questo modo il Ring ricorda le otto lenti di vetro del concept,
+/// anziché apparire come una semplice torta a spicchi.
 class _PittoreSpicchi extends CustomPainter {
   const _PittoreSpicchi({required this.selezionato, required this.accento});
+
   final int selezionato;
   final Color accento;
+
+  Offset _punto(Offset centro, double raggio, double angolo) =>
+      Offset(centro.dx + raggio * math.cos(angolo),
+          centro.dy + raggio * math.sin(angolo));
+
+  Path _lente(Offset centro, double interno, double esterno,
+      double inizio, double ampiezza) {
+    final fine = inizio + ampiezza;
+    const smusso = .095;
+    final rettangoloEsterno = Rect.fromCircle(center: centro, radius: esterno);
+    final rettangoloInterno = Rect.fromCircle(center: centro, radius: interno);
+
+    final puntoPartenza = _punto(centro, interno + 22, inizio);
+    return Path()
+      ..moveTo(puntoPartenza.dx, puntoPartenza.dy)
+      ..lineTo(_punto(centro, esterno - 25, inizio).dx,
+          _punto(centro, esterno - 25, inizio).dy)
+      ..quadraticBezierTo(
+          _punto(centro, esterno, inizio).dx,
+          _punto(centro, esterno, inizio).dy,
+          _punto(centro, esterno, inizio + smusso).dx,
+          _punto(centro, esterno, inizio + smusso).dy)
+      ..arcTo(rettangoloEsterno, inizio + smusso,
+          ampiezza - 2 * smusso, false)
+      ..quadraticBezierTo(
+          _punto(centro, esterno, fine).dx,
+          _punto(centro, esterno, fine).dy,
+          _punto(centro, esterno - 25, fine).dx,
+          _punto(centro, esterno - 25, fine).dy)
+      ..lineTo(_punto(centro, interno + 22, fine).dx,
+          _punto(centro, interno + 22, fine).dy)
+      ..quadraticBezierTo(
+          _punto(centro, interno, fine).dx,
+          _punto(centro, interno, fine).dy,
+          _punto(centro, interno, fine - smusso).dx,
+          _punto(centro, interno, fine - smusso).dy)
+      ..arcTo(rettangoloInterno, fine - smusso,
+          -(ampiezza - 2 * smusso), false)
+      ..quadraticBezierTo(
+          _punto(centro, interno, inizio).dx,
+          _punto(centro, interno, inizio).dy,
+          puntoPartenza.dx, puntoPartenza.dy)
+      ..close();
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final centro = Offset(size.width / 2, size.height / 2);
-    final raggioEsterno = size.width * .49;
-    final raggioInterno = size.width * .175;
-    final esterno = Rect.fromCircle(
-      center: centro, radius: raggioEsterno);
-    final interno = Rect.fromCircle(
-      center: centro, radius: raggioInterno);
+    final raggioEsterno = size.width * .475;
+    final raggioInterno = size.width * .170;
 
-    canvas.drawCircle(centro, raggioEsterno + 4,
-      Paint()..maskFilter = const MaskFilter.blur(BlurStyle.normal, 28)
-        ..color = const Color(0xFF3CDFFF).withValues(alpha: .25));
+    // Alone circolare esterno: resta sotto agli otto elementi cliccabili.
+    canvas.drawCircle(centro, raggioEsterno + 6,
+        Paint()
+          ..color = const Color(0xFF8CEBFF).withValues(alpha: .42)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20));
 
     for (var i = 0; i < 8; i++) {
-      const apertura = math.pi / 4;
-      final inizio = -math.pi / 2 - apertura / 2 + i * apertura;
-      final separazione = .036;
-      final a = inizio + separazione;
-      final ampiezza = apertura - separazione * 2;
-      final primo = Offset(centro.dx + raggioInterno * math.cos(a),
-        centro.dy + raggioInterno * math.sin(a));
-      final profilo = Path()
-        ..moveTo(primo.dx, primo.dy)
-        ..arcTo(interno, a, ampiezza, false)
-        ..lineTo(centro.dx + raggioEsterno * math.cos(a + ampiezza),
-          centro.dy + raggioEsterno * math.sin(a + ampiezza))
-        ..arcTo(esterno, a + ampiezza, -ampiezza, false)
-        ..close();
-      final base = i == selezionato
-        ? <Color>[accento, const Color(0xFF416FE9)]
-        : i >= 4
-          ? <Color>[const Color(0xFFA383EB), const Color(0xFF416FD6)]
-          : <Color>[const Color(0xFF79C7FF), const Color(0xFF455BCE)];
-      final shader = ui.Gradient.linear(
-        Offset(centro.dx - raggioEsterno, centro.dy - raggioEsterno),
-        Offset(centro.dx + raggioEsterno, centro.dy + raggioEsterno),
-        base,
-      );
-      canvas.drawPath(profilo, Paint()..shader = shader);
-      canvas.drawPath(profilo, Paint()
+      const passo = math.pi / 4;
+      final inizio = -math.pi / 2 - passo / 2 + i * passo + .017;
+      final ampiezza = passo - .034;
+      final lente = _lente(
+          centro, raggioInterno, raggioEsterno, inizio, ampiezza);
+      final evidenziata = i == selezionato;
+      final centroSettore = inizio + ampiezza / 2;
+      final luce = _punto(centro, raggioEsterno * .74, centroSettore);
+
+      final colori = evidenziata
+          ? <Color>[accento, const Color(0xFF3688ED),
+              const Color(0xCC4232AE)]
+          : i == 0 || i == 7
+              ? const <Color>[Color(0xFF41C8FD), Color(0xFF4F91E9),
+                  Color(0xDD5D52BB)]
+              : i >= 3 && i <= 5
+                  ? const <Color>[Color(0xFFD18FFF), Color(0xFF7777DF),
+                      Color(0xDC514AB3)]
+                  : const <Color>[Color(0xFFA7CBFF), Color(0xFF829CE8),
+                      Color(0xD84B53B2)];
+
+      // Glow fuori dal tracciato, poi gradiente di riempimento.
+      canvas.drawPath(lente, Paint()
+        ..color = (evidenziata ? accento : const Color(0xFFA9E9FF))
+            .withValues(alpha: evidenziata ? .80 : .38)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..color = const Color(0xFFCCF6FF));
+        ..strokeWidth = evidenziata ? 12 : 8
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16));
+
+      canvas.drawPath(lente, Paint()
+        ..shader = ui.Gradient.radial(luce, raggioEsterno * .94,
+            colori, const [.0, .58, 1.0]));
+
+      // Seconda passata: lucentezza superiore più chiara, simile al vetro.
+      canvas.drawPath(lente, Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(centro.dx, centro.dy - raggioEsterno),
+          Offset(centro.dx, centro.dy + raggioEsterno),
+          [
+            Colors.white.withValues(alpha: .19),
+            Colors.white.withValues(alpha: .03),
+            Colors.transparent,
+          ],
+        ));
+      canvas.drawPath(lente, Paint()
+        ..color = const Color(0xFFE7F9FF).withValues(alpha: .92)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2);
     }
   }
 
