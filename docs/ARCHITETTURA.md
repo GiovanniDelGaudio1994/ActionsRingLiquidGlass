@@ -47,3 +47,6 @@ Il canale Swift `glassring/window` con metodi `mostraOverlay` e `mostraDashboard
 
 ## Dynamic Glass — v0.4.2
 `_StatoRingUfficiale` conserva `_posizioneLuce` oltre allo spicchio sorvolato e premuto. `_muovi()` aggiorna il puntatore solo dopo spostamenti di almeno sette punti, evitando ricostruzioni a ogni singolo pixel. La posizione viene normalizzata in `Alignment` e interpolata con `TweenAnimationBuilder<Alignment>` per creare un hotspot radiale confinato al `ClipPath` dello spicchio. In modalità riduzione movimento, le durate vengono azzerate. La hit detection geometrica rimane invariata.
+
+## v0.4.3 — Sequenza cinematografica
+`RingUfficiale` accetta `animateEntrance` (default false); solo l'overlay passa `true`. Il `State` mantiene un `AnimationController` con entrata 560 ms e uscita 320 ms. `_progressoSettore(indice)` applica progressi sfalsati per gli otto segmenti, con `Transform.scale`, `Transform.translate` e opacità; etichette e nucleo seguono lo stesso controller. La callback di selezione è inibita finché l'apertura non termina. `_chiudiActionRing()` attende `animaChiusura()` tramite una GlobalKey prima di nascondere l'overlay, evitando il taglio secco dell'effetto. L'animazione è disattivabile tramite la preferenza di accessibilità del sistema.
