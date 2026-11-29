@@ -1103,7 +1103,6 @@ class _StatoRingUfficiale extends State<RingUfficiale>
                       animation: _animazioneLenti,
                       builder: (context, animato) {
                         final progresso = _progressoSettore(settore);
-                        final centro = widget.diametro / 2;
                         final angolo = -math.pi / 2 + settore * math.pi / 4;
                         final offset = (1 - progresso) * widget.diametro * .15;
                         return Opacity(
