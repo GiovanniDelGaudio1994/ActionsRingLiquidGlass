@@ -2,6 +2,8 @@
 
 - [x] UI Flutter con otto azioni radiali
 - [x] Layout v0.3.0 ricostruito sul concept ufficiale con otto spicchi CustomPainter e scaffale interattivo
+- [x] v0.3.3: lenti smussate, riflessi, sfondo vettoriale e logo centrale
+- [ ] Confronto visivo v0.3.3 sul Mac e calibrazione spaziature del concept
 - [x] Scorciatoia globale da provare su macOS
 - [x] Documentazione didattica e licenza AGPLv3
 - [ ] Foto autentiche dei mouse con licenze di distribuzione verificate
