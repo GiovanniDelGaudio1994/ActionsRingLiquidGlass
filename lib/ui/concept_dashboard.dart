@@ -653,7 +653,7 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
             const BoxDecoration(
               color: Color(0xFF25E995), shape: BoxShape.circle)),
           const SizedBox(width: 7),
-          _testo('GlassRing v0.3.6', 12, _inchiostro,
+          _testo('GlassRing v0.4.0', 12, _inchiostro,
               FontWeight.w700),
         ]),
         const SizedBox(height: 4),
