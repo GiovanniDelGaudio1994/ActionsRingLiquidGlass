@@ -21,7 +21,7 @@ Il cerchio centrale è un widget, non un'immagine fittizia.
 La vista usa una tavola di 1585×992 punti scalata con `FittedBox` per mantenere il posizionamento progettato.
 `_SfondoLiquidGlass` crea sfondo e nastri con `CustomPainter`.
 I pannelli impiegano `BackdropFilter`, `ImageFilter.blur`, bordi e trasparenze.
-`ConceptMouse` ritaglia alcune rappresentazioni di mouse da `assets/glassring-official-concept.jpg`; i modelli senza ritaglio mostrano un'icona.
+`ConceptMouse` carica illustrazioni scontornate offline da `assets/devices/*.png`; i modelli senza ritaglio mostrano un'icona.
 
 ## 6. Scorciatoia e limiti
 `hotkey_manager` registra Ctrl+Option+G dove supportato. Il pulsante fisico Logitech va configurato separatamente per emettere questa scorciatoia.
@@ -36,3 +36,6 @@ Eseguire `flutter create --platforms=macos,windows,linux .`, `flutter pub get`, 
 
 ## 9. Barra superiore
 La barra del titolo e i pulsanti rosso/giallo/verde restano di competenza di macOS attraverso la finestra nativa; non vengono disegnati finti pulsanti da Flutter.
+
+## Immagini migliorate — v0.3.6
+Le risorse trasparenti sono generate dal concept con `tools/genera_immagini_mouse.py`, versionate da GitHub Actions e consumate da `Image.asset` con `BoxFit.contain`. Gli asset non indicano la connessione del dispositivo. Modelli senza immagini hanno un placeholder.
