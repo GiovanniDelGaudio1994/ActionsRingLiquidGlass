@@ -74,6 +74,12 @@ else
   info "Deployment target macOS già impostato correttamente."
 fi
 
+# Ripristina i veri controlli finestra macOS: non disegna semafori Flutter.
+if [[ -f scripts/fix_macos_titlebar.sh ]]; then
+  info "Configurazione barra titolo macOS standard..."
+  bash scripts/fix_macos_titlebar.sh
+fi
+
 info "Controllo statico Flutter..."
 flutter analyze --no-fatal-infos
 info "Esecuzione test..."
