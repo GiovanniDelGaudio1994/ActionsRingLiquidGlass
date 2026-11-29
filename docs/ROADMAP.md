@@ -19,3 +19,6 @@
 - [ ] Test macOS dell'attuale commit
 - [ ] Build e test Windows/Linux
 - [ ] Gesture Engine e feedback visivo/sonoro
+
+- [x] v0.3.6: immagini mouse trasparenti offline e ombre di appoggio dedicate
+- [ ] Sostituire le illustrazioni con rendering 3D indipendenti e verificati per ciascun modello
