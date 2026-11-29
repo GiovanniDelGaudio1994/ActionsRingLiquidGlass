@@ -58,6 +58,8 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
   Rect? _dimensioniDashboard;
   static const _canaleFinestra = MethodChannel('glassring/window');
   static const _diametroOverlay = 640.0;
+  final GlobalKey<_StatoRingUfficiale> _chiaveRingOverlay =
+      GlobalKey<_StatoRingUfficiale>();
 
   bool _vetro = true;
   bool _hotkeyAttiva = false;
@@ -182,6 +184,9 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     if (_overlayInTransizione || !_modalitaOverlay) return;
     _overlayInTransizione = true;
     try {
+      // Aspetta la chiusura delle otto lenti prima di nascondere la finestra.
+      // Con Reduced Motion il controller termina immediatamente.
+      await _chiaveRingOverlay.currentState?.animaChiusura();
       await _ripristinaFinestra();
     } catch (errore) {
       if (mounted) {
@@ -456,24 +461,15 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
         },
         child: SizedBox.expand(
           child: Center(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: .72, end: 1),
-              duration: const Duration(milliseconds: 290),
-              curve: Curves.easeOutBack,
-              builder: (context, scala, child) => Transform.scale(
-                scale: scala,
-                child: Opacity(
-                  opacity: ((scala - .72) / .28).clamp(0.0, 1.0),
-                  child: child,
-                ),
-              ),
-              child: SizedBox(
+            child: SizedBox(
                 width: 555, height: 555,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     Positioned.fill(
                       child: RingUfficiale(
+                        key: _chiaveRingOverlay,
+                        animateEntrance: true,
                         diametro: 555,
                         attivo: _azione,
                         azioni: _azioniPersonalizzate,
@@ -507,7 +503,6 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
                   ],
                 ),
               ),
-            ),
           ),
         ),
       ),
@@ -937,8 +932,12 @@ class RingUfficiale extends StatefulWidget {
     required this.azioni,
     required this.accento,
     required this.onSelezione,
+    this.animateEntrance = false,
   });
 
+  /// Solo l'overlay animato usa l'entrata/uscita cinematografica.
+  /// Dashboard e test possono mostrare il Ring già aperto.
+  final bool animateEntrance;
   final double diametro;
   final int attivo;
   final List<AzioneRing> azioni;
@@ -949,7 +948,53 @@ class RingUfficiale extends StatefulWidget {
   State<RingUfficiale> createState() => _StatoRingUfficiale();
 }
 
-class _StatoRingUfficiale extends State<RingUfficiale> {
+class _StatoRingUfficiale extends State<RingUfficiale>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animazioneLenti;
+
+  @override
+  void initState() {
+    super.initState();
+    _animazioneLenti = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 560),
+      reverseDuration: const Duration(milliseconds: 320),
+      value: widget.animateEntrance ? 0 : 1,
+    );
+    if (widget.animateEntrance) {
+      _animazioneLenti.forward();
+    }
+  }
+
+  Future<void> animaChiusura() async {
+    if (!mounted || !widget.animateEntrance) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animazioneLenti.value = 0;
+      return;
+    }
+    try {
+      await _animazioneLenti.reverse().orCancel;
+    } on TickerCanceled {
+      // La finestra è stata smontata durante la chiusura.
+    }
+  }
+
+  @override
+  void dispose() {
+    _animazioneLenti.dispose();
+    super.dispose();
+  }
+
+  /// Frazione di apertura di ciascuna lente, sfalsata di 45 ms circa.
+  double _progressoSettore(int indice) {
+    if (!widget.animateEntrance || MediaQuery.disableAnimationsOf(context)) {
+      return 1;
+    }
+    final progresso = ((_animazioneLenti.value - indice * .075) / .475)
+        .clamp(0.0, 1.0);
+    return Curves.easeOutCubic.transform(progresso);
+  }
+
   int? _sorvolato;
   int? _premuto;
   Offset? _posizioneLuce;
@@ -979,6 +1024,7 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
   }
 
   void _muovi(Offset posizione) {
+    if (_animazioneLenti.value < .999) return;
     final prossimo = _indiceDaPunto(posizione);
     final spostamento = _posizioneLuce == null
         ? double.infinity : (posizione - _posizioneLuce!).distance;
@@ -991,6 +1037,7 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
   }
 
   void _pressione(Offset posizione) {
+    if (_animazioneLenti.value < .999) return;
     final settore = _indiceDaPunto(posizione);
     setState(() {
       _sorvolato = settore;
@@ -1000,6 +1047,7 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
   }
 
   void _rilascio(Offset posizione) {
+    if (_animazioneLenti.value < .999) return;
     final completato = _indiceDaPunto(posizione);
     final precedente = _premuto;
     setState(() {
@@ -1051,7 +1099,26 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
               for (var settore = 0; settore < 8; settore++)
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: TweenAnimationBuilder<double>(
+                    child: AnimatedBuilder(
+                      animation: _animazioneLenti,
+                      builder: (context, animato) {
+                        final progresso = _progressoSettore(settore);
+                        final centro = widget.diametro / 2;
+                        final angolo = -math.pi / 2 + settore * math.pi / 4;
+                        final offset = (1 - progresso) * widget.diametro * .15;
+                        return Opacity(
+                          opacity: progresso,
+                          child: Transform.translate(
+                            offset: Offset(math.cos(angolo) * -offset,
+                                math.sin(angolo) * -offset),
+                            child: Transform.scale(
+                              scale: .76 + .24 * progresso,
+                              child: animato,
+                            ),
+                          ),
+                        );
+                      },
+                      child: TweenAnimationBuilder<double>(
                       tween: Tween<double>(
                         end: settore == _premuto ? .25 :
                             settore == _sorvolato ? 1.0 : 0.0,
@@ -1162,12 +1229,18 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                 ),
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(
+                  child: AnimatedBuilder(
+                    animation: _animazioneLenti,
+                    builder: (context, _) => Opacity(
+                      opacity: _animazioneLenti.value,
+                      child: CustomPaint(
                     painter: _ContorniRingPainter(
                       accento: widget.accento,
                       attivo: widget.attivo,
                       sorvolato: _sorvolato,
                       premuto: _premuto,
+                    ),
+                    ),
                     ),
                   ),
                 ),
@@ -1183,7 +1256,16 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                   width: 130,
                   height: 102,
                   child: IgnorePointer(
-                    child: AnimatedScale(
+                    child: AnimatedBuilder(
+                      animation: _animazioneLenti,
+                      builder: (context, child) => Opacity(
+                        opacity: _progressoSettore(indice),
+                        child: Transform.scale(
+                          scale: .8 + .2 * _progressoSettore(indice),
+                          child: child,
+                        ),
+                      ),
+                      child: AnimatedScale(
                       scale: indice == _premuto ? .93 :
                           indice == _sorvolato ? 1.085 : 1,
                       duration: riduciAnimazioni
@@ -1205,6 +1287,7 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                         ],
                       ),
                     ),
+                    ),
                   ),
                 ),
               Positioned(
@@ -1213,7 +1296,17 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                 width: 188,
                 height: 188,
                 child: IgnorePointer(
-                  child: AnimatedContainer(
+                  child: AnimatedBuilder(
+                    animation: _animazioneLenti,
+                    builder: (context, child) => Opacity(
+                      opacity: Curves.easeOut.transform(
+                        _animazioneLenti.value.clamp(0.0, 1.0)),
+                      child: Transform.scale(
+                        scale: .75 + .25 * _animazioneLenti.value,
+                        child: child,
+                      ),
+                    ),
+                    child: AnimatedContainer(
                     duration: riduciAnimazioni
                         ? Duration.zero : const Duration(milliseconds: 230),
                     curve: Curves.easeOutCubic,
@@ -1257,6 +1350,7 @@ class _StatoRingUfficiale extends State<RingUfficiale> {
                                 fontSize: 11, color: Colors.white)),
                           ),
                       ],
+                    ),
                     ),
                   ),
                 ),
