@@ -27,3 +27,8 @@
 - [x] Modalità discreta con hotkey globale e ripristino delle dimensioni della dashboard
 - [ ] Verifica su Mac reale del click rotella mappato a Ctrl + Option + G, focus, trasparenza e fullscreen
 - [ ] Opzione di comparsa vicino al cursore anziché al centro
+
+- [x] v0.4.1: hover, pressed, selezione per settore con rilievo glass e anteprima nel centro
+- [x] Test UI di tap geometrico e hover (verifica CI in corso)
+- [ ] Test visivo di 3D Glass e latenza sull'overlay reale macOS
+- [ ] Materiali 3D avanzati e audio click opzionale
