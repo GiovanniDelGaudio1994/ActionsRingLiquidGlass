@@ -5,7 +5,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'ui/concept_dashboard.dart';
 
-// GlassRing Studio — v0.3.0: avvio dell'applicazione.
+// GlassRing Studio — v0.3.2: avvio dell'applicazione.
 // main() prepara le risorse native; la grafica è in ui/concept_dashboard.dart.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,9 +16,20 @@ Future<void> main() async {
       minimumSize: Size(1100, 730),
       center: true,
       title: 'GlassRing Studio',
-      backgroundColor: Colors.transparent,
+      // Colore opaco: evita che il desktop traspaia nella barra macOS.
+      backgroundColor: Color(0xFF17489E),
+      // Titolo e semaforo gestiti da AppKit, senza barra personalizzata.
+      titleBarStyle: TitleBarStyle.normal,
+      windowButtonVisibility: true,
     );
     await windowManager.waitUntilReadyToShow(options, () async {
+      // Ripristina esplicitamente i controlli nativi dopo il setup.
+      if (Platform.isMacOS) {
+        await windowManager.setTitleBarStyle(
+          TitleBarStyle.normal,
+          windowButtonVisibility: true,
+        );
+      }
       await windowManager.show();
       await windowManager.focus();
     });
