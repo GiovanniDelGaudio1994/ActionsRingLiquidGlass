@@ -2,7 +2,7 @@
 
 **Un launcher radiale open source per desktop**, sviluppato in Flutter/Dart. Il progetto nasce per attivare un menu personalizzato con il pulsante superiore del Logitech MX Master 2S e si estende a mouse e trackpad.
 
-> **Versione 0.3.0 UI Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
+> **Versione 0.3.1 UI Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
 
 ![GlassRing Studio — concept ufficiale Liquid Glass](assets/glassring-official-concept.jpg)
 
@@ -13,7 +13,9 @@
 - Nuova dashboard Flutter disegnata sulle proporzioni del concept ufficiale (1585×992): ruota a otto spicchi reali, barra laterale, pannelli Liquid Glass e fascia dispositivi interattiva.
 - Scorciatoia globale **Control + Option + G** (macOS) quando l'app è in esecuzione.
 - Apertura di app e strumenti tramite comandi del sistema operativo; una funzione potrebbe non essere disponibile su tutte le piattaforme.
-- Catalogo dispositivi scorrevole con immagini illustrative ricavate dal concept approvato. La selezione è locale e **non** implica connessione.
+- Catalogo dispositivi scorrevole e scansione dei nomi HID attivi su macOS: nessun mouse viene dichiarato connesso perché semplicemente selezionato.
+- Schermate **Actions, Profiles, Devices, Appearance, Settings** utilizzabili; riordino azioni e profili con configurazioni indipendenti, preferenze locali persistenti.
+- Barra titolo macOS nativa: eliminati i tre pulsanti colorati finti nel layout Flutter.
 - Configurazione del pulsante superiore tramite Logitech Options/Options+, quando disponibile.
 
 ## Limiti e stato dei test
@@ -21,8 +23,8 @@
 - Il menu radiale è **dentro la finestra**, non ancora un overlay autonomo in corrispondenza del cursore.
 - La dashboard usa un layout di riferimento scalabile: il design è orientato al desktop e può risultare piccolo sugli schermi stretti.
 - Le immagini dei mouse sono ritagli dell'illustrazione del concept, non fotografie isolate dei prodotti.
-- Il layout v0.3.0 è stato pubblicato come sorgente ma deve ancora essere compilato e provato dal Mac.
-- Il catalogo non equivale al rilevamento automatico o al supporto completo di ogni mouse.
+- La v0.3.0 è stata avviata su Mac; la v0.3.1 correttiva deve ancora essere collaudata visivamente sul Mac.
+- Il rilevamento dei nomi HID è una **prima implementazione sperimentale**: se macOS fornisce un nome diverso, un dispositivo fisicamente collegato può apparire non rilevato. Non sono ancora disponibili lettura batteria e riconoscimento universale.
 - Il ricevitore del Function Trackpad K304 è in analisi: la coppia USB `05AC:0265` è **un identificativo candidato**, non una firma esclusiva verificata.
 - Bluetooth e collegamenti USB continuano a essere gestiti da macOS.
 - Non sono implementate vibrazioni fisiche per l'MX Master 2S: manca un attuatore aptico.
@@ -70,6 +72,8 @@ Se Xcode segnala un deployment target troppo vecchio, consultare [INSTALLAZIONE_
 - `lib/main.dart`: avvio dell'app e configurazione della finestra.
 - `lib/ui/concept_dashboard.dart`: rendering Liquid Glass, Ring a spicchi, interazioni e ritagli delle illustrazioni.
 - `lib/services/azioni.dart`: modelli delle azioni e dei dispositivi e comandi desktop.
+- `lib/services/rilevatore_dispositivi.dart`: scansione dei prodotti HID attivi di macOS.
+- `lib/ui/sezioni_studio.dart`: schermate con controlli reali per azioni, profili, rilevamento, aspetto e impostazioni.
 - `docs/ARCHITETTURA.md`: classi, responsabilità e flusso degli eventi, in italiano.
 - `docs/COLLOQUIO_TECNICO.md`: domande con spiegazioni e limiti dichiarati.
 - `assets/copertina-glassring.svg`: grafica originale vettoriale, non fotografia di prodotto.
