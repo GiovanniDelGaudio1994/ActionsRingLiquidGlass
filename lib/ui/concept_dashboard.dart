@@ -745,8 +745,11 @@ class RingUfficiale extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.blur_circular_rounded,
-                  size: 56, color: Colors.white),
+                const SizedBox(
+                  height: 60, width: 60,
+                  child: CustomPaint(painter: _LogoSpirale()),
+                ),
+                const SizedBox(height: 4),
                 _testo('GlassRing', 25, Colors.white, FontWeight.w800),
               ],
             ),
@@ -755,6 +758,35 @@ class RingUfficiale extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Simbolo originale composto da cinque archi intrecciati.
+/// È vettoriale, quindi resta nitido con qualsiasi fattore di scala.
+class _LogoSpirale extends CustomPainter {
+  const _LogoSpirale();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centro = Offset(size.width / 2, size.height / 2);
+    final raggio = size.width * .33;
+    for (var i = 0; i < 5; i++) {
+      final angolo = (2 * math.pi * i / 5);
+      final centroArco = Offset(
+        centro.dx + math.cos(angolo) * 7,
+        centro.dy + math.sin(angolo) * 7,
+      );
+      final box = Rect.fromCircle(center: centroArco, radius: raggio);
+      canvas.drawArc(box, angolo - .55, math.pi * 1.16, false, Paint()
+        ..color = Colors.white.withValues(alpha: .86)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.3
+        ..strokeCap = StrokeCap.round);
+    }
+    canvas.drawCircle(centro, 3.5, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// I settori hanno bordi arrotondati e un bagliore separato dal riempimento.
