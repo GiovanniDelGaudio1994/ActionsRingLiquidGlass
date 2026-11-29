@@ -2,7 +2,7 @@
 
 **Un launcher radiale open source per desktop**, sviluppato in Flutter/Dart. Il progetto nasce per attivare un menu personalizzato con il pulsante superiore del Logitech MX Master 2S e si estende a mouse e trackpad.
 
-> **Versione 0.3.1 UI Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
+> **Versione 0.3.2 UI Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
 
 ![GlassRing Studio — concept ufficiale Liquid Glass](assets/glassring-official-concept.jpg)
 
@@ -15,7 +15,7 @@
 - Apertura di app e strumenti tramite comandi del sistema operativo; una funzione potrebbe non essere disponibile su tutte le piattaforme.
 - Catalogo dispositivi scorrevole e scansione dei nomi HID attivi su macOS: nessun mouse viene dichiarato connesso perché semplicemente selezionato.
 - Schermate **Actions, Profiles, Devices, Appearance, Settings** utilizzabili; riordino azioni e profili con configurazioni indipendenti, preferenze locali persistenti.
-- Barra titolo macOS nativa: eliminati i tre pulsanti colorati finti nel layout Flutter.
+- Barra titolo macOS nativa: eliminati i tre pulsanti colorati finti nel layout Flutter. La v0.3.2 imposta anche la barra AppKit standard, non trasparente, e uno sfondo finestra opaco.
 - Configurazione del pulsante superiore tramite Logitech Options/Options+, quando disponibile.
 
 ## Limiti e stato dei test
@@ -23,7 +23,7 @@
 - Il menu radiale è **dentro la finestra**, non ancora un overlay autonomo in corrispondenza del cursore.
 - La dashboard usa un layout di riferimento scalabile: il design è orientato al desktop e può risultare piccolo sugli schermi stretti.
 - Le immagini dei mouse sono ritagli dell'illustrazione del concept, non fotografie isolate dei prodotti.
-- La v0.3.0 è stata avviata su Mac; la v0.3.1 correttiva deve ancora essere collaudata visivamente sul Mac.
+- La v0.3.1 è stata avviata su Mac; la v0.3.2 corregge la resa della barra titolo e richiede ancora un test visivo su macOS.
 - Il rilevamento dei nomi HID è una **prima implementazione sperimentale**: se macOS fornisce un nome diverso, un dispositivo fisicamente collegato può apparire non rilevato. Non sono ancora disponibili lettura batteria e riconoscimento universale.
 - Il ricevitore del Function Trackpad K304 è in analisi: la coppia USB `05AC:0265` è **un identificativo candidato**, non una firma esclusiva verificata.
 - Bluetooth e collegamenti USB continuano a essere gestiti da macOS.
