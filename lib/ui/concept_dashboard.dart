@@ -547,7 +547,7 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
 
   Widget _scaffaleDispositivi() {
     return _pannelloVetro(
-      raggio: 31, opacita: _vetro ? .20 : .60,
+      raggio: 32, opacita: _vetro ? .25 : .60,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
         child: Row(children: [
@@ -596,16 +596,30 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(25),
-            color: Colors.white.withValues(alpha: selezionato ? .24 : .14),
-            border: Border.all(
-              color: selezionato ? const Color(0xFF93FCFF) : Colors.white38,
-              width: selezionato ? 2 : 1,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: selezionato
+                  ? [
+                      const Color(0xFFBAE9FF).withValues(alpha: .53),
+                      const Color(0xFF52B1EF).withValues(alpha: .32),
+                    ]
+                  : [
+                      Colors.white.withValues(alpha: .25),
+                      const Color(0xFF86ABED).withValues(alpha: .21),
+                    ],
             ),
-            boxShadow: selezionato
-              ? [BoxShadow(color: _azzurro.withValues(alpha: .55),
-                blurRadius: 23)] : [],
+            border: Border.all(
+              color: selezionato
+                  ? const Color(0xFF8CF4FF) : Colors.white60,
+              width: selezionato ? 2.2 : 1.2,
+            ),
+            boxShadow: [
+              if (selezionato) BoxShadow(
+                color: _azzurro.withValues(alpha: .46), blurRadius: 22),
+            ],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 9),
           child: Row(children: [
             SizedBox(width: 78, height: 104,
               child: ConceptMouse(dispositivo: modello,
@@ -655,12 +669,17 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
                     ],
             ),
             border: Border.all(
-                color: Colors.white.withValues(alpha: .70), width: 1.5),
+                color: Colors.white.withValues(alpha: .83), width: 1.6),
             boxShadow: [
               BoxShadow(
-                color: _azzurro.withValues(alpha: .22),
-                blurRadius: 35,
+                color: _azzurro.withValues(alpha: .27),
+                blurRadius: 40,
                 spreadRadius: 1,
+              ),
+              BoxShadow(
+                color: const Color(0xFFAF80FF).withValues(alpha: .14),
+                blurRadius: 25,
+                offset: const Offset(-7, 7),
               ),
             ],
           ),
@@ -678,12 +697,12 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
       borderRadius: BorderRadius.circular(22),
       gradient: LinearGradient(
         colors: [
-          Colors.white.withValues(alpha: .55),
-          const Color(0xFFCAE0FF).withValues(alpha: .45),
+          Colors.white.withValues(alpha: .65),
+          const Color(0xFFCAE0FF).withValues(alpha: .43),
         ],
       ),
-      border: Border.all(color: Colors.white.withValues(alpha: .75),
-          width: 1.3),
+      border: Border.all(color: Colors.white.withValues(alpha: .88),
+          width: 1.4),
     ),
     child: child,
   );
@@ -800,10 +819,12 @@ class RingUfficiale extends StatelessWidget {
                 Color(0xFF08CEFF), Color(0xFF4864ED),
                 Color(0xFF9E41E8),
               ]),
-              border: Border.all(color: Colors.white70, width: 2.5),
+              border: Border.all(color: const Color(0xFFE8F8FF), width: 3.0),
               boxShadow: [
-                BoxShadow(color: _violetto, blurRadius: 45,
-                  spreadRadius: 6),
+                BoxShadow(color: _violetto.withValues(alpha: .9),
+                  blurRadius: 35, spreadRadius: 4),
+                BoxShadow(color: const Color(0xFF5CDFFF).withValues(alpha: .48),
+                  blurRadius: 28, spreadRadius: -3),
               ],
             ),
             child: Column(
@@ -1046,8 +1067,8 @@ class _SfondoLiquidGlass extends CustomPainter {
     for (final (punto, raggio, colore) in bagliori) {
       canvas.drawCircle(punto, raggio, Paint()
         ..shader = ui.Gradient.radial(punto, raggio, [
-          colore.withValues(alpha: .27),
-          colore.withValues(alpha: .09),
+          colore.withValues(alpha: .36),
+          colore.withValues(alpha: .13),
           Colors.transparent,
         ], const [.0, .38, 1]));
     }
@@ -1070,17 +1091,17 @@ class _SfondoLiquidGlass extends CustomPainter {
     for (var i = 0; i < nastri.length; i++) {
       final nastro = nastri[i];
       canvas.drawPath(nastro, Paint()
-        ..color = const Color(0xFFC7A0FF).withValues(alpha: .11)
+        ..color = const Color(0xFFC7A0FF).withValues(alpha: .14)
         ..strokeWidth = 180
         ..style = PaintingStyle.stroke
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 48));
       canvas.drawPath(nastro, Paint()
-        ..color = Colors.white.withValues(alpha: .08)
+        ..color = Colors.white.withValues(alpha: .11)
         ..strokeWidth = 32
         ..style = PaintingStyle.stroke
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13));
       canvas.drawPath(nastro, Paint()
-        ..color = Colors.white.withValues(alpha: i == 0 ? .14 : .10)
+        ..color = Colors.white.withValues(alpha: i == 0 ? .24 : .16)
         ..strokeWidth = i == 0 ? 2.2 : 1.6
         ..style = PaintingStyle.stroke);
     }
