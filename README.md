@@ -32,6 +32,26 @@
 
 Flutter (canale stable), Dart, Xcode/CocoaPods per macOS. La versione minima macOS del progetto è **12.0**.
 
+## Aggiornare GlassRing con un solo script
+
+La procedura sicura aggiorna il branch `main` senza forzare il ripristino dei file modificati, aggiorna Flutter, corregge il deployment target macOS se necessario, esegue analisi e test.
+
+Da una copia già aggiornata del repository:
+
+```bash
+bash scripts/aggiorna_glassring.sh --run
+```
+
+Per la **prima esecuzione**, quando lo script non è ancora presente nella copia locale, scaricalo dal tuo repository pubblico:
+
+```bash
+cd ~/development/ActionsRingLiquidGlass
+curl -fsSL https://raw.githubusercontent.com/GiovanniDelGaudio1994/ActionsRingLiquidGlass/main/scripts/aggiorna_glassring.sh -o /tmp/glassring-aggiorna.sh
+bash /tmp/glassring-aggiorna.sh --run
+```
+
+Lo script si interrompe se trova modifiche locali ai file Git versionati: conservale con un commit o `git stash` prima di proseguire. Non esegue `git reset --hard`, non cancella file sorgente né cambia branch. Per dettagli consultare [Installazione macOS](docs/INSTALLAZIONE_MACOS.md).
+
 ## Avvio su macOS
 
 ```bash
