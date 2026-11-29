@@ -80,6 +80,13 @@ if [[ -f scripts/fix_macos_titlebar.sh ]]; then
   bash scripts/fix_macos_titlebar.sh
 fi
 
+# Finestra flottante Action Ring con trasparenza AppKit.
+# Lo script mantiene le modifiche native locali e fa un backup Swift.
+if [[ -f scripts/fix_macos_overlay.sh ]]; then
+  info "Installazione Action Ring flottante su macOS..."
+  bash scripts/fix_macos_overlay.sh
+fi
+
 info "Controllo statico Flutter..."
 flutter analyze --no-fatal-infos
 info "Esecuzione test..."
