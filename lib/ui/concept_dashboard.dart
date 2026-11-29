@@ -1227,6 +1227,7 @@ class _StatoRingUfficiale extends State<RingUfficiale>
                     ),
                   ),
                 ),
+                ),
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedBuilder(
