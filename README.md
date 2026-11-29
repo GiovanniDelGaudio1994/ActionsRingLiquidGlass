@@ -39,6 +39,7 @@ git clone https://github.com/GiovanniDelGaudio1994/ActionsRingLiquidGlass.git
 cd ActionsRingLiquidGlass
 flutter create --platforms=macos,windows,linux .
 flutter pub get
+bash scripts/fix_macos_deployment.sh
 flutter run -d macos
 ```
 
