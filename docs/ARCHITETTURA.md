@@ -39,3 +39,8 @@ La barra del titolo e i pulsanti rosso/giallo/verde restano di competenza di mac
 
 ## Immagini migliorate — v0.3.6
 Le risorse trasparenti sono generate dal concept con `tools/genera_immagini_mouse.py`, versionate da GitHub Actions e consumate da `Image.asset` con `BoxFit.contain`. Gli asset non indicano la connessione del dispositivo. Modelli senza immagini hanno un placeholder.
+
+## v0.4.0 — Action Ring overlay macOS
+La scorciatoia globale passa da un semplice toggle sulla dashboard a `_commutaActionRing()`. La vista salva `windowManager.getBounds()` e la visibilità precedente, nasconde la finestra, imposta dimensione 640×640, titolo nascosto, trasparenza, always-on-top e centratura. Il widget `_costruisciActionRingFluttuante()` riutilizza `RingUfficiale` e anima scala e opacità in 290 ms. Esc e una seconda scorciatoia chiudono il menu. Al clic sull'azione, il Ring si chiude prima di `EsecutoreAzioni.esegui`.
+
+Il canale Swift `glassring/window` con metodi `mostraOverlay` e `mostraDashboard` imposta l'opacità e il livello `NSWindow`, ripristinando lo stile originale. Lo script idempotente `scripts/fix_macos_overlay.sh` modifica soltanto il progetto macOS locale e genera un backup. L'assegnazione del clic centrale all'hotkey viene effettuata da Logitech Options/Options+; non si presume un accesso globale ai pulsanti HID.
