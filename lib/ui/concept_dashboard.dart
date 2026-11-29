@@ -926,7 +926,10 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
 /// Ruota a otto SPICCHI, non otto cerchi.
 /// Il disegno è separato dai target GestureDetector affinché il click resti
 /// un evento Flutter testabile e non dipenda dai pixel dell'immagine.
-class RingUfficiale extends StatelessWidget {
+/// Ring in vetro 3D con input basato sui settori reali, non su aree rettangolari.
+/// Hover, pressione e scelta sono indipendenti; il mouse non attiva
+/// accidentalmente uno spicchio vicino né il centro del menu.
+class RingUfficiale extends StatefulWidget {
   const RingUfficiale({
     super.key,
     required this.diametro,
@@ -943,119 +946,268 @@ class RingUfficiale extends StatelessWidget {
   final ValueChanged<int> onSelezione;
 
   @override
+  State<RingUfficiale> createState() => _StatoRingUfficiale();
+}
+
+class _StatoRingUfficiale extends State<RingUfficiale> {
+  int? _sorvolato;
+  int? _premuto;
+
+  /// Identifica un settore usando angolo + distanza dal centro.
+  /// I gap angolari, il foro centrale e l'area esterna non sono cliccabili.
+  int? _indiceDaPunto(Offset posizione) {
+    final centro = widget.diametro / 2;
+    final delta = posizione - Offset(centro, centro);
+    final distanza = delta.distance;
+    if (distanza < widget.diametro * .187 ||
+        distanza > widget.diametro * .48) return null;
+
+    const passo = math.pi / 4;
+    final angolo = (math.atan2(delta.dy, delta.dx) +
+        math.pi / 2 + passo / 2 + 2 * math.pi) % (2 * math.pi);
+    final settore = (angolo / passo).floor() % 8;
+    final angoloLocale = angolo - settore * passo;
+    const margine = .028;
+    if (angoloLocale < margine || angoloLocale > passo - margine) {
+      return null;
+    }
+    return settore < widget.azioni.length ? settore : null;
+  }
+
+  void _muovi(Offset posizione) {
+    final prossimo = _indiceDaPunto(posizione);
+    if (_sorvolato != prossimo) {
+      setState(() => _sorvolato = prossimo);
+    }
+  }
+
+  void _pressione(Offset posizione) {
+    final settore = _indiceDaPunto(posizione);
+    setState(() {
+      _sorvolato = settore;
+      _premuto = settore;
+    });
+  }
+
+  void _rilascio(Offset posizione) {
+    final completato = _indiceDaPunto(posizione);
+    final precedente = _premuto;
+    setState(() {
+      _premuto = null;
+      _sorvolato = completato;
+    });
+    // Si esegue soltanto se premi e rilasci sullo stesso spicchio.
+    if (precedente != null && precedente == completato) {
+      widget.onSelezione(precedente);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final diametro = widget.diametro;
     final centro = diametro / 2;
-    final raggioPulsanti = diametro * .327;
+    final raggioEtichette = diametro * .327;
+    final evidenziato = _sorvolato ?? widget.attivo;
+
     return SizedBox(
-      width: diametro, height: diametro,
-      child: Stack(children: [
-        // Ogni settore è un livello Widget realmente ritagliato.
-        // La versione precedente dipendeva da un unico painter e sul Mac
-        // mostrava soltanto le icone. I ClipPath rendono i settori autonomi.
-        for (var settore = 0; settore < 8; settore++)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ClipPath(
-                clipper: _SettoreVetroClipper(settore),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-.56, -.9),
-                      radius: 1.28,
-                      colors: settore == attivo
-                          ? [accento, const Color(0xFF5B9BF1),
-                              const Color(0xFF5140C7)]
-                          : settore <= 2 || settore == 7
-                              ? const [Color(0xFF8BE7FF),
-                                  Color(0xFF418FE7), Color(0xFF585DD1)]
-                              : const [Color(0xFFD9B1FF),
-                                  Color(0xFF8D87E7), Color(0xFF5650CE)],
-                    ),
-                  ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      // Lente semitrasparente illuminata in alto.
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.white.withValues(alpha: .31),
-                          Colors.white.withValues(alpha: .06),
-                          Colors.transparent,
-                        ],
-                        stops: const [0, .53, 1],
+      width: diametro,
+      height: diametro,
+      child: MouseRegion(
+        cursor: _sorvolato == null
+            ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        onHover: (evento) => _muovi(evento.localPosition),
+        onExit: (_) => setState(() {
+          _sorvolato = null;
+          _premuto = null;
+        }),
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (evento) => _pressione(evento.localPosition),
+          onPointerUp: (evento) => _rilascio(evento.localPosition),
+          onPointerCancel: (_) => setState(() => _premuto = null),
+          child: Stack(
+            children: [
+              // Un'animazione autonoma per ognuna delle otto lenti.
+              for (var settore = 0; settore < 8; settore++)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(
+                        end: settore == _premuto ? .25 :
+                            settore == _sorvolato ? 1.0 : 0.0,
+                      ),
+                      duration: const Duration(milliseconds: 175),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, intensita, child) {
+                        final scala = 1 + intensita * .024;
+                        return Transform.scale(
+                          scale: scala,
+                          child: ClipPath(
+                            clipper: _SettoreVetroClipper(settore),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: RadialGradient(
+                                  center: const Alignment(-.55, -.83),
+                                  radius: 1.27,
+                                  colors: settore == evidenziato
+                                      ? [
+                                          Color.lerp(widget.accento,
+                                              Colors.white, intensita * .30)!,
+                                          const Color(0xFF5B9BF1),
+                                          const Color(0xFF5140C7),
+                                        ]
+                                      : settore <= 2 || settore == 7
+                                          ? const [
+                                              Color(0xFF8BE7FF),
+                                              Color(0xFF418FE7),
+                                              Color(0xFF585DD1),
+                                            ]
+                                          : const [
+                                              Color(0xFFD9B1FF),
+                                              Color(0xFF8D87E7),
+                                              Color(0xFF5650CE),
+                                            ],
+                                ),
+                              ),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Colors.white.withValues(
+                                        alpha: .29 + intensita * .27),
+                                      Colors.white.withValues(
+                                        alpha: .08 + intensita * .10),
+                                      Colors.transparent,
+                                    ],
+                                    stops: const [0, .49, 1],
+                                  ),
+                                ),
+                                child: child,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      // Secondo riflesso, simile alla luce sul vetro curvo.
+                      child: const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment(-.7, -1),
+                            end: Alignment(.7, 1),
+                            colors: [
+                              Color(0x33FFFFFF),
+                              Color(0x00FFFFFF),
+                              Color(0x18FFFFFF),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: _ContorniRingPainter(accento: accento, attivo: attivo),
-            ),
-          ),
-        ),
-        for (var indice = 0; indice < azioni.length; indice++)
-          Positioned(
-            left: centro +
-                math.cos(-math.pi / 2 + indice * math.pi / 4) *
-                raggioPulsanti - 65,
-            top: centro +
-                math.sin(-math.pi / 2 + indice * math.pi / 4) *
-                raggioPulsanti - 51,
-            width: 130, height: 102,
-            child: InkWell(
-              onTap: () => onSelezione(indice),
-              borderRadius: BorderRadius.circular(35),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(azioni[indice].icona,
-                    size: 39, color: Colors.white,
-                    shadows: const [Shadow(
-                      color: Color(0xCC12439C), blurRadius: 12)]),
-                  const SizedBox(height: 9),
-                  _testo(azioni[indice].titolo, 15,
-                    Colors.white, FontWeight.w700),
-                ],
-              ),
-            ),
-          ),
-        Positioned(
-          left: centro - 94, top: centro - 94,
-          width: 188, height: 188,
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const RadialGradient(colors: [
-                Color(0xFF08CEFF), Color(0xFF4864ED),
-                Color(0xFF9E41E8),
-              ]),
-              border: Border.all(color: const Color(0xFFE8F8FF), width: 3.0),
-              boxShadow: [
-                BoxShadow(color: _violetto.withValues(alpha: .9),
-                  blurRadius: 35, spreadRadius: 4),
-                BoxShadow(color: const Color(0xFF5CDFFF).withValues(alpha: .48),
-                  blurRadius: 28, spreadRadius: -3),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(
-                  height: 60, width: 60,
-                  child: CustomPaint(painter: _LogoSpirale()),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _ContorniRingPainter(
+                      accento: widget.accento,
+                      attivo: widget.attivo,
+                      sorvolato: _sorvolato,
+                      premuto: _premuto,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                _testo('GlassRing', 25, Colors.white, FontWeight.w800),
-              ],
-            ),
+              ),
+              for (var indice = 0; indice < widget.azioni.length; indice++)
+                Positioned(
+                  left: centro +
+                      math.cos(-math.pi / 2 + indice * math.pi / 4) *
+                          raggioEtichette - 65,
+                  top: centro +
+                      math.sin(-math.pi / 2 + indice * math.pi / 4) *
+                          raggioEtichette - 51,
+                  width: 130,
+                  height: 102,
+                  child: IgnorePointer(
+                    child: AnimatedScale(
+                      scale: indice == _premuto ? .93 :
+                          indice == _sorvolato ? 1.085 : 1,
+                      duration: const Duration(milliseconds: 155),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(widget.azioni[indice].icona,
+                            size: 39,
+                            color: Colors.white,
+                            shadows: const [
+                              Shadow(color: Color(0xCC12439C), blurRadius: 12),
+                            ],
+                          ),
+                          const SizedBox(height: 9),
+                          _testo(widget.azioni[indice].titolo, 15,
+                              Colors.white, FontWeight.w700),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: centro - 94,
+                top: centro - 94,
+                width: 188,
+                height: 188,
+                child: IgnorePointer(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 175),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const RadialGradient(colors: [
+                        Color(0xFF08CEFF),
+                        Color(0xFF4864ED),
+                        Color(0xFF9E41E8),
+                      ]),
+                      border: Border.all(
+                        color: const Color(0xFFE8F8FF), width: 3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _violetto.withValues(
+                            alpha: _sorvolato == null ? .75 : 1),
+                          blurRadius: _sorvolato == null ? 28 : 40,
+                          spreadRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox(
+                          width: 55,
+                          height: 55,
+                          child: CustomPaint(painter: _LogoSpirale()),
+                        ),
+                        const SizedBox(height: 6),
+                        _testo(_sorvolato == null
+                            ? 'GlassRing'
+                            : widget.azioni[_sorvolato!].titolo,
+                            _sorvolato == null ? 25 : 22,
+                            Colors.white, FontWeight.w800),
+                        if (_sorvolato != null)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: Text('Rilascia per eseguire',
+                              style: TextStyle(
+                                fontSize: 11, color: Colors.white)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ]),
+      ),
     );
   }
 }
