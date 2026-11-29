@@ -1,7 +1,7 @@
 name: glassring
 description: GlassRing Studio — launcher radiale Flutter con interfaccia Liquid Glass
 publish_to: none
-version: 0.3.5+1
+version: 0.3.6+1
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:
@@ -18,3 +18,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/glassring-official-concept.jpg
+    - assets/devices/mx_master_2s.png
+    - assets/devices/mx_master_3s.png
+    - assets/devices/mx_anywhere_3.png
+    - assets/devices/mx_vertical.png
