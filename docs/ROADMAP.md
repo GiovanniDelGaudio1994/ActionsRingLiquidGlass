@@ -4,7 +4,8 @@
 - [x] Layout v0.3.0 ricostruito sul concept ufficiale con otto spicchi CustomPainter e scaffale interattivo
 - [x] v0.3.3: lenti smussate, riflessi, sfondo vettoriale e logo centrale
 - [x] v0.3.4: Ring corretto a otto settori concentrici, label interne, pannello e fascia dispositivi riallineati
-- [ ] Confronto visivo v0.3.4 sul Mac e calibrazione finale del concept
+- [x] v0.3.5: settori ClipPath separati e allineamento ring/pannello
+- [ ] Confronto visivo v0.3.5 sul Mac e calibrazione finale del concept
 - [x] Scorciatoia globale da provare su macOS
 - [x] Documentazione didattica e licenza AGPLv3
 - [ ] Foto autentiche dei mouse con licenze di distribuzione verificate
