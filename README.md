@@ -2,7 +2,7 @@
 
 **Un launcher radiale open source per desktop**, sviluppato in Flutter/Dart. Il progetto nasce per attivare un menu personalizzato con il pulsante superiore del Logitech MX Master 2S e si estende a mouse e trackpad.
 
-> **Versione 0.4.0 Overlay Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
+> **Versione 0.4.1 3D Glass Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
 
 ![GlassRing Studio — concept ufficiale Liquid Glass](assets/glassring-official-concept.jpg)
 
@@ -97,3 +97,9 @@ Per usare il **clic della rotella del Logitech MX Master 2S**, associa quel puls
 Puoi scegliere **Modalità discreta** nella dashboard per nasconderla senza chiudere il processo. La hotkey rimane registrata; al termine di un'azione, la finestra torna nascosta, così torni all'applicazione che stavi usando. Il pulsante **Dashboard** presente nell'overlay riapre le impostazioni.
 
 La configurazione nativa viene applicata da `bash scripts/aggiorna_glassring.sh --run`: lo script `scripts/fix_macos_overlay.sh` integra un canale `glassring/window` nel `MainFlutterWindow.swift` generato localmente, mantenendo un backup. La versione va ancora collaudata sul Mac prima di considerare la trasparenza e la gestione della finestra definitive.
+
+## Interazione 3D Glass — v0.4.1
+
+Prima iterazione dei controlli radiali 3D: ogni spicchio conserva il proprio `ClipPath` e ora risponde a **hover** con lieve rilievo, riflessi e contorni luminosi, a **pressione** con compressione visiva e a **selezione** con l'accento definito nei profili. Il centro del Ring mostra un'anteprima dell'azione sorvolata. La hit detection usa angolo e distanza dal centro: i vuoti tra gli spicchi e il cerchio centrale non eseguono comandi. La callback scatta soltanto quando pressione e rilascio avvengono sullo stesso settore. Sono stati aggiunti test di interazione (da validare nella pipeline) e l'overlay v0.4.0 rimane disponibile.
+
+Si tratta di animazioni **renderizzate in Flutter**, non di autentico 3D geometrico né di feedback aptico hardware. La qualità della resa macOS rimane da confermare sul dispositivo di test.
