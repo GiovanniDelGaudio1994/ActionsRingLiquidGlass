@@ -24,17 +24,17 @@ const _violetto = Color(0xFFB46BFF);
 // Il Ring e la fascia dispositivi rimangono separati senza sovrapposizioni.
 const double kLarghezzaCanvas = 1585;
 const double kAltezzaCanvas = 992;
-const double kRingSize = 530;
-const double kRingLeft = 94;
-const double kRingTop = 141;
-const double kPannelloLeft = 731;
-const double kPannelloTop = 88;
+const double kRingSize = 554;
+const double kRingLeft = 83;
+const double kRingTop = 123;
+const double kPannelloLeft = 732;
+const double kPannelloTop = 82;
 const double kPannelloWidth = 797;
-const double kPannelloHeight = 634;
+const double kPannelloHeight = 649;
 const double kScaffaleLeft = 44;
-const double kScaffaleTop = 792;
+const double kScaffaleTop = 785;
 const double kScaffaleWidth = 1495;
-const double kScaffaleHeight = 150;
+const double kScaffaleHeight = 161;
 
 class ConceptDashboard extends StatefulWidget {
   const ConceptDashboard({super.key});
@@ -303,10 +303,10 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
 
 
   Widget _pannelloStudio() => _pannelloVetro(
-    raggio: 31,
-    opacita: _vetro ? .29 : .70,
+    raggio: 32,
+    opacita: _vetro ? .24 : .70,
     child: Row(children: [
-      SizedBox(width: 194, child: _barraLaterale()),
+      SizedBox(width: 198, child: _barraLaterale()),
       Expanded(child: Container(
         padding: const EdgeInsets.fromLTRB(22, 18, 20, 17),
         decoration: BoxDecoration(
@@ -711,7 +711,7 @@ class RingUfficiale extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final centro = diametro / 2;
-    final raggioPulsanti = diametro * .323;
+    final raggioPulsanti = diametro * .327;
     return SizedBox(
       width: diametro, height: diametro,
       child: Stack(children: [
@@ -726,18 +726,32 @@ class RingUfficiale extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
-                      center: const Alignment(-.48, -.72),
-                      radius: 1.2,
+                      center: const Alignment(-.56, -.9),
+                      radius: 1.28,
                       colors: settore == attivo
-                          ? [accento, const Color(0xFF5E9FF6),
-                              const Color(0xFF594FC0)]
+                          ? [accento, const Color(0xFF5B9BF1),
+                              const Color(0xFF5140C7)]
                           : settore <= 2 || settore == 7
-                              ? const [Color(0xFF8CEBFF),
-                                  Color(0xFF6EAFE9), Color(0xFF5968C5)]
-                              : const [Color(0xFFE3B6FF),
-                                  Color(0xFF939DEB), Color(0xFF6E60D0)],
+                              ? const [Color(0xFF8BE7FF),
+                                  Color(0xFF418FE7), Color(0xFF585DD1)]
+                              : const [Color(0xFFD9B1FF),
+                                  Color(0xFF8D87E7), Color(0xFF5650CE)],
                     ),
-                    borderRadius: BorderRadius.circular(0),
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      // Lente semitrasparente illuminata in alto.
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white.withValues(alpha: .31),
+                          Colors.white.withValues(alpha: .06),
+                          Colors.transparent,
+                        ],
+                        stops: const [0, .53, 1],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -883,6 +897,7 @@ Path _geometriaSettore(Size size, int indice) {
 
 /// I riflessi e il bordo vengono dipinti sopra i ClipPath.
 /// Il bordo rimane visibile anche quando l'effetto Liquid Glass è disattivato.
+/// Contorni luminosi delle otto lenti, indipendenti dal loro colore.
 class _ContorniRingPainter extends CustomPainter {
   const _ContorniRingPainter({required this.accento, required this.attivo});
   final Color accento;
@@ -892,19 +907,34 @@ class _ContorniRingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     for (var i = 0; i < 8; i++) {
       final path = _geometriaSettore(size, i);
-      final colore = i == attivo ? accento : const Color(0xFFC9F5FF);
-      canvas.drawPath(path,
+      final colore = i == attivo ? accento : const Color(0xFFCDF6FF);
+
+      // Primo passaggio: alone diffuso, senza riempire l'interno.
+      canvas.drawPath(
+        path,
         Paint()
-          ..color = colore.withValues(alpha: .65)
+          ..color = colore.withValues(alpha: .52)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 8
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 15));
-      canvas.drawPath(path,
+          ..strokeWidth = 11
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
+      );
+      // Secondo passaggio: bordo preciso e brillante.
+      canvas.drawPath(
+        path,
         Paint()
-          ..color = Colors.white.withValues(alpha: .92)
+          ..color = Colors.white.withValues(alpha: .93)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.3
-          ..strokeJoin = StrokeJoin.round);
+          ..strokeWidth = 2.5
+          ..strokeJoin = StrokeJoin.round,
+      );
+      // Sottile luce azzurra che rafforza il contrasto sulle aree chiare.
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = colore.withValues(alpha: .20)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4,
+      );
     }
   }
 
