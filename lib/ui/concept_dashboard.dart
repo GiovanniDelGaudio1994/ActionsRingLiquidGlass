@@ -20,6 +20,22 @@ const _inchiostro = Color(0xFF061A50);
 const _azzurro = Color(0xFF28DBFF);
 const _violetto = Color(0xFFB46BFF);
 
+// Griglia del concept (coordinate virtuali; FittedBox conserva i rapporti).
+// Il Ring e la fascia dispositivi rimangono separati senza sovrapposizioni.
+const double kLarghezzaCanvas = 1585;
+const double kAltezzaCanvas = 992;
+const double kRingSize = 558;
+const double kRingLeft = 93;
+const double kRingTop = 120;
+const double kPannelloLeft = 705;
+const double kPannelloTop = 88;
+const double kPannelloWidth = 830;
+const double kPannelloHeight = 645;
+const double kScaffaleLeft = 44;
+const double kScaffaleTop = 787;
+const double kScaffaleWidth = 1495;
+const double kScaffaleHeight = 155;
+
 class ConceptDashboard extends StatefulWidget {
   const ConceptDashboard({super.key});
 
@@ -239,8 +255,8 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
           child: FittedBox(
             fit: BoxFit.contain,
             child: SizedBox(
-              width: 1585,
-              height: 992,
+              width: kLarghezzaCanvas,
+              height: kAltezzaCanvas,
               child: Stack(children: [
                 const Positioned.fill(child: CustomPaint(
                     painter: _SfondoLiquidGlass())),
@@ -250,17 +266,17 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
                       : '● Hotkey non disponibile', 14, Colors.white),
                 ),
                 Positioned(
-                  left: 98, top: 150,
+                  left: kRingLeft, top: kRingTop,
                   child: _visibile
                       ? RingUfficiale(
-                          diametro: 575,
+                          diametro: kRingSize,
                           attivo: _azione,
                           azioni: _azioniPersonalizzate,
                           accento: _accento,
                           onSelezione: _esegui,
                         )
                       : SizedBox(
-                          width: 575, height: 575,
+                          width: kRingSize, height: kRingSize,
                           child: Center(child: _testo(
                             'Premi Ctrl + Alt + G per aprire GlassRing',
                             18, Colors.white,
@@ -268,11 +284,13 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
                         ),
                 ),
                 Positioned(
-                  left: 710, top: 96, width: 830, height: 632,
+                  left: kPannelloLeft, top: kPannelloTop,
+                  width: kPannelloWidth, height: kPannelloHeight,
                   child: _pannelloStudio(),
                 ),
                 Positioned(
-                  left: 36, top: 776, width: 1504, height: 170,
+                  left: kScaffaleLeft, top: kScaffaleTop,
+                  width: kScaffaleWidth, height: kScaffaleHeight,
                   child: _scaffaleDispositivi(),
                 ),
               ]),
@@ -285,12 +303,12 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
 
 
   Widget _pannelloStudio() => _pannelloVetro(
-    raggio: 34,
-    opacita: _vetro ? .26 : .70,
+    raggio: 31,
+    opacita: _vetro ? .29 : .70,
     child: Row(children: [
-      SizedBox(width: 210, child: _barraLaterale()),
+      SizedBox(width: 194, child: _barraLaterale()),
       Expanded(child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 17, 18),
+        padding: const EdgeInsets.fromLTRB(22, 18, 20, 17),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: .09),
           borderRadius: const BorderRadius.only(
@@ -386,7 +404,7 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
       Icons.palette_outlined, Icons.settings_outlined,
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(15, 98, 8, 18),
+      padding: const EdgeInsets.fromLTRB(11, 105, 7, 16),
       child: Column(children: [
         for (var i = 0; i < titoli.length; i++)
           Padding(
@@ -529,15 +547,15 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
 
   Widget _scaffaleDispositivi() {
     return _pannelloVetro(
-      raggio: 35, opacita: _vetro ? .23 : .65,
+      raggio: 31, opacita: _vetro ? .20 : .60,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 22, 21, 21),
+        padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
         child: Row(children: [
-          SizedBox(width: 270, child: Column(
+          SizedBox(width: 252, child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _testo('Dispositivi Compatibili', 21,
+              _testo('Dispositivi Compatibili', 20,
                   Colors.white, FontWeight.w800),
               const SizedBox(height: 9),
               _testo('Seleziona e personalizza\nil tuo mouse',
@@ -587,17 +605,17 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
               ? [BoxShadow(color: _azzurro.withValues(alpha: .55),
                 blurRadius: 23)] : [],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(children: [
-            SizedBox(width: 92, height: 115,
+            SizedBox(width: 78, height: 104,
               child: ConceptMouse(dispositivo: modello,
-                width: 89, height: 107)),
+                width: 76, height: 100)),
             const SizedBox(width: 4),
             Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _testo(modello.nome, 15, Colors.white, FontWeight.w800),
+                _testo(modello.nome, 14, Colors.white, FontWeight.w800),
                 const SizedBox(height: 7),
                 _testo(_dispositivoConnesso(indice)
                     ? '● Rilevato' : '○ Non rilevato', 12, Colors.white),
@@ -693,7 +711,7 @@ class RingUfficiale extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final centro = diametro / 2;
-    final raggioPulsanti = diametro * .342;
+    final raggioPulsanti = diametro * .323;
     return SizedBox(
       width: diametro, height: diametro,
       child: Stack(children: [
@@ -704,11 +722,11 @@ class RingUfficiale extends StatelessWidget {
           Positioned(
             left: centro +
                 math.cos(-math.pi / 2 + indice * math.pi / 4) *
-                raggioPulsanti - 69,
+                raggioPulsanti - 65,
             top: centro +
                 math.sin(-math.pi / 2 + indice * math.pi / 4) *
-                raggioPulsanti - 54,
-            width: 138, height: 108,
+                raggioPulsanti - 51,
+            width: 130, height: 102,
             child: InkWell(
               onTap: () => onSelezione(indice),
               borderRadius: BorderRadius.circular(35),
@@ -716,11 +734,11 @@ class RingUfficiale extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(azioni[indice].icona,
-                    size: 43, color: Colors.white,
+                    size: 39, color: Colors.white,
                     shadows: const [Shadow(
                       color: Color(0xCC12439C), blurRadius: 12)]),
                   const SizedBox(height: 9),
-                  _testo(azioni[indice].titolo, 17,
+                  _testo(azioni[indice].titolo, 15,
                     Colors.white, FontWeight.w700),
                 ],
               ),
@@ -792,119 +810,118 @@ class _LogoSpirale extends CustomPainter {
 /// I settori hanno bordi arrotondati e un bagliore separato dal riempimento.
 /// In questo modo il Ring ricorda le otto lenti di vetro del concept,
 /// anziché apparire come una semplice torta a spicchi.
+/// Disegna davvero tutti gli otto settori nel loro rispettivo angolo.
+/// In v0.3.3 il tracciato smussato poteva piegarsi e oscurare sette lenti.
+/// La v0.3.4 usa due archi concentrici per un settore anulare affidabile.
 class _PittoreSpicchi extends CustomPainter {
   const _PittoreSpicchi({required this.selezionato, required this.accento});
 
   final int selezionato;
   final Color accento;
 
-  Offset _punto(Offset centro, double raggio, double angolo) =>
-      Offset(centro.dx + raggio * math.cos(angolo),
-          centro.dy + raggio * math.sin(angolo));
-
-  Path _lente(Offset centro, double interno, double esterno,
-      double inizio, double ampiezza) {
-    final fine = inizio + ampiezza;
-    const smusso = .095;
-    final rettangoloEsterno = Rect.fromCircle(center: centro, radius: esterno);
-    final rettangoloInterno = Rect.fromCircle(center: centro, radius: interno);
-
-    final puntoPartenza = _punto(centro, interno + 22, inizio);
-    return Path()
-      ..moveTo(puntoPartenza.dx, puntoPartenza.dy)
-      ..lineTo(_punto(centro, esterno - 25, inizio).dx,
-          _punto(centro, esterno - 25, inizio).dy)
-      ..quadraticBezierTo(
-          _punto(centro, esterno, inizio).dx,
-          _punto(centro, esterno, inizio).dy,
-          _punto(centro, esterno, inizio + smusso).dx,
-          _punto(centro, esterno, inizio + smusso).dy)
-      ..arcTo(rettangoloEsterno, inizio + smusso,
-          ampiezza - 2 * smusso, false)
-      ..quadraticBezierTo(
-          _punto(centro, esterno, fine).dx,
-          _punto(centro, esterno, fine).dy,
-          _punto(centro, esterno - 25, fine).dx,
-          _punto(centro, esterno - 25, fine).dy)
-      ..lineTo(_punto(centro, interno + 22, fine).dx,
-          _punto(centro, interno + 22, fine).dy)
-      ..quadraticBezierTo(
-          _punto(centro, interno, fine).dx,
-          _punto(centro, interno, fine).dy,
-          _punto(centro, interno, fine - smusso).dx,
-          _punto(centro, interno, fine - smusso).dy)
-      ..arcTo(rettangoloInterno, fine - smusso,
-          -(ampiezza - 2 * smusso), false)
-      ..quadraticBezierTo(
-          _punto(centro, interno, inizio).dx,
-          _punto(centro, interno, inizio).dy,
-          puntoPartenza.dx, puntoPartenza.dy)
-      ..close();
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     final centro = Offset(size.width / 2, size.height / 2);
-    final raggioEsterno = size.width * .475;
-    final raggioInterno = size.width * .170;
+    final raggioEsterno = size.width * .476;
+    final raggioInterno = size.width * .180;
+    final rEsterno = Rect.fromCircle(center: centro, radius: raggioEsterno);
+    final rInterno = Rect.fromCircle(center: centro, radius: raggioInterno);
 
-    // Alone circolare esterno: resta sotto agli otto elementi cliccabili.
-    canvas.drawCircle(centro, raggioEsterno + 6,
-        Paint()
-          ..color = const Color(0xFF8CEBFF).withValues(alpha: .42)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 8
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20));
+    // Alone sotto la corona, senza coprire le icone.
+    canvas.drawCircle(
+      centro, raggioEsterno,
+      Paint()
+        ..color = const Color(0xFF61E8FF).withValues(alpha: .26)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 13
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
+    );
 
     for (var i = 0; i < 8; i++) {
       const passo = math.pi / 4;
-      final inizio = -math.pi / 2 - passo / 2 + i * passo + .017;
-      final ampiezza = passo - .034;
-      final lente = _lente(
-          centro, raggioInterno, raggioEsterno, inizio, ampiezza);
-      final evidenziata = i == selezionato;
-      final centroSettore = inizio + ampiezza / 2;
-      final luce = _punto(centro, raggioEsterno * .74, centroSettore);
+      const margineAngolare = .025;
+      final a0 = -math.pi / 2 - passo / 2 +
+          i * passo + margineAngolare;
+      final ampiezza = passo - 2 * margineAngolare;
+      final a1 = a0 + ampiezza;
 
-      final colori = evidenziata
-          ? <Color>[accento, const Color(0xFF3688ED),
-              const Color(0xCC4232AE)]
-          : i == 0 || i == 7
-              ? const <Color>[Color(0xFF41C8FD), Color(0xFF4F91E9),
-                  Color(0xDD5D52BB)]
-              : i >= 3 && i <= 5
-                  ? const <Color>[Color(0xFFD18FFF), Color(0xFF7777DF),
-                      Color(0xDC514AB3)]
-                  : const <Color>[Color(0xFFA7CBFF), Color(0xFF829CE8),
-                      Color(0xD84B53B2)];
+      Offset punto(double raggio, double angolo) => Offset(
+        centro.dx + math.cos(angolo) * raggio,
+        centro.dy + math.sin(angolo) * raggio,
+      );
 
-      // Glow fuori dal tracciato, poi gradiente di riempimento.
-      canvas.drawPath(lente, Paint()
-        ..color = (evidenziata ? accento : const Color(0xFFA9E9FF))
-            .withValues(alpha: evidenziata ? .80 : .38)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = evidenziata ? 12 : 8
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16));
+      // Il contorno percorre l'arco esterno in senso orario e quello
+      // interno in senso opposto. Non si incrocia, nemmeno a 0°/360°.
+      final partenza = punto(raggioInterno, a0);
+      final profilo = Path()
+        ..moveTo(partenza.dx, partenza.dy)
+        ..lineTo(punto(raggioEsterno, a0).dx, punto(raggioEsterno, a0).dy)
+        ..arcTo(rEsterno, a0, ampiezza, false)
+        ..lineTo(punto(raggioInterno, a1).dx, punto(raggioInterno, a1).dy)
+        ..arcTo(rInterno, a1, -ampiezza, false)
+        ..close();
 
-      canvas.drawPath(lente, Paint()
-        ..shader = ui.Gradient.radial(luce, raggioEsterno * .94,
-            colori, const [.0, .58, 1.0]));
+      final evidenziato = i == selezionato;
+      final colori = evidenziato
+          ? [accento, const Color(0xFF567DE1), const Color(0xFF6651CC)]
+          : i <= 2 || i == 7
+              ? const [
+                  Color(0xFF6DE3FF),
+                  Color(0xFF77A8F0),
+                  Color(0xFF5A67CD),
+                ]
+              : const [
+                  Color(0xFFC48FFF),
+                  Color(0xFF9299EC),
+                  Color(0xFF6057CF),
+                ];
 
-      // Seconda passata: lucentezza superiore più chiara, simile al vetro.
-      canvas.drawPath(lente, Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(centro.dx, centro.dy - raggioEsterno),
-          Offset(centro.dx, centro.dy + raggioEsterno),
-          [
-            Colors.white.withValues(alpha: .19),
-            Colors.white.withValues(alpha: .03),
-            Colors.transparent,
-          ],
-        ));
-      canvas.drawPath(lente, Paint()
-        ..color = const Color(0xFFE7F9FF).withValues(alpha: .92)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2);
+      canvas.drawPath(
+        profilo,
+        Paint()
+          ..color = (evidenziato
+                  ? accento
+                  : const Color(0xFF8EDCFF))
+              .withValues(alpha: .43)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = evidenziato ? 9 : 6
+          ..strokeJoin = StrokeJoin.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
+      );
+
+      canvas.drawPath(
+        profilo,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(centro.dx - raggioEsterno,
+                centro.dy - raggioEsterno),
+            Offset(centro.dx + raggioEsterno,
+                centro.dy + raggioEsterno),
+            colori,
+          ),
+      );
+      // Riflesso superiore trasparente: visibile senza coprire i colori.
+      canvas.drawPath(
+        profilo,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(centro.dx, centro.dy - raggioEsterno),
+            Offset(centro.dx, centro.dy + raggioEsterno),
+            [
+              Colors.white.withValues(alpha: .29),
+              Colors.white.withValues(alpha: .035),
+              Colors.transparent,
+            ],
+          ),
+      );
+      canvas.drawPath(
+        profilo,
+        Paint()
+          ..color = Colors.white.withValues(alpha: .92)
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 2.1,
+      );
     }
   }
 
@@ -1017,8 +1034,8 @@ class _SfondoLiquidGlass extends CustomPainter {
     for (final (punto, raggio, colore) in bagliori) {
       canvas.drawCircle(punto, raggio, Paint()
         ..shader = ui.Gradient.radial(punto, raggio, [
-          colore.withValues(alpha: .45),
-          colore.withValues(alpha: .16),
+          colore.withValues(alpha: .27),
+          colore.withValues(alpha: .09),
           Colors.transparent,
         ], const [.0, .38, 1]));
     }
@@ -1041,18 +1058,18 @@ class _SfondoLiquidGlass extends CustomPainter {
     for (var i = 0; i < nastri.length; i++) {
       final nastro = nastri[i];
       canvas.drawPath(nastro, Paint()
-        ..color = const Color(0xFFC7A0FF).withValues(alpha: .18)
+        ..color = const Color(0xFFC7A0FF).withValues(alpha: .11)
         ..strokeWidth = 180
         ..style = PaintingStyle.stroke
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 48));
       canvas.drawPath(nastro, Paint()
-        ..color = Colors.white.withValues(alpha: .14)
+        ..color = Colors.white.withValues(alpha: .08)
         ..strokeWidth = 32
         ..style = PaintingStyle.stroke
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13));
       canvas.drawPath(nastro, Paint()
-        ..color = Colors.white.withValues(alpha: i == 0 ? .46 : .29)
-        ..strokeWidth = i == 0 ? 3.0 : 2.3
+        ..color = Colors.white.withValues(alpha: i == 0 ? .14 : .10)
+        ..strokeWidth = i == 0 ? 2.2 : 1.6
         ..style = PaintingStyle.stroke);
     }
   }
