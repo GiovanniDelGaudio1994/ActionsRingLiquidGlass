@@ -36,3 +36,8 @@
 - [x] v0.4.2: riflesso speculare che segue il puntatore, profondità hover rivista e animazione rispettosa di Reduced Motion
 - [x] Test di interazione per movimento ripetuto e uscita dal Ring
 - [ ] Prova grafica e prestazionale macOS v0.4.2 con overlay trasparente
+
+- [x] v0.4.3: apertura sequenziale degli otto settori (dal centro), dissolvenza e chiusura invertita
+- [x] Ignora selezioni mentre l'overlay si sta aprendo; preserva click e riflessi della v0.4.2
+- [x] Test Flutter su ingresso/azione dopo apertura e analisi statica superati
+- [ ] Test delle animazioni e della chiusura fluttuante su macOS con pulsante mouse mappato
