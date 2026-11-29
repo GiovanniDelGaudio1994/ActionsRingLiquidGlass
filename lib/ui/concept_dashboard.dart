@@ -51,6 +51,13 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
   );
 
   bool _visibile = true;
+  bool _modalitaOverlay = false;
+  bool _overlayInTransizione = false;
+  bool _dashboardEraVisibile = true;
+  Rect? _dimensioniDashboard;
+  static const _canaleFinestra = MethodChannel('glassring/window');
+  static const _diametroOverlay = 640.0;
+
   bool _vetro = true;
   bool _hotkeyAttiva = false;
   bool _hardwareInLettura = true;
@@ -82,9 +89,7 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
   Future<void> _registraHotkey() async {
     try {
       await hotKeyManager.register(_hotkey, keyDownHandler: (_) async {
-        await windowManager.show();
-        await windowManager.focus();
-        if (mounted) setState(() => _visibile = !_visibile);
+        await _commutaActionRing();
       });
       if (mounted) setState(() => _hotkeyAttiva = true);
     } catch (errore) {
@@ -93,6 +98,110 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
             errore.toString());
       }
     }
+  }
+
+  /// Il clic centrale del mouse viene assegnato alla scorciatoia globale
+  /// Ctrl+Option+G tramite Logitech Options+; non leggiamo il tasto HID grezzo.
+  /// La finestra si trasforma temporaneamente in un overlay circolare.
+  Future<void> _commutaActionRing() async {
+    if (_overlayInTransizione || !mounted) return;
+    if (_modalitaOverlay) {
+      await _chiudiActionRing();
+      return;
+    }
+    _overlayInTransizione = true;
+    try {
+      _dashboardEraVisibile = await windowManager.isVisible();
+      _dimensioniDashboard = await windowManager.getBounds();
+      await windowManager.hide();
+      // Il progetto Xcode attuale imposta una dimensione minima 1100×730.
+      // Abbassiamola prima di chiedere una finestra compatta.
+      await windowManager.setMinimumSize(const Size(420, 420));
+      await windowManager.setResizable(false);
+      await windowManager.setTitleBarStyle(
+          TitleBarStyle.hidden, windowButtonVisibility: false);
+      await windowManager.setAsFrameless();
+      await windowManager.setBackgroundColor(Colors.transparent);
+      await windowManager.setHasShadow(false);
+      await windowManager.setAlwaysOnTop(true);
+
+      if (Platform.isMacOS) {
+        try {
+          await _canaleFinestra.invokeMethod<void>('mostraOverlay');
+        } on MissingPluginException {
+          // Anteprima Flutter priva della modifica Swift: il plugin
+          // window_manager prova comunque a rendere trasparente la finestra.
+        }
+      }
+      await windowManager.setSize(
+          const Size(_diametroOverlay, _diametroOverlay));
+      await windowManager.center();
+      if (!mounted) return;
+      setState(() => _modalitaOverlay = true);
+      await WidgetsBinding.instance.endOfFrame;
+      await windowManager.show();
+      await windowManager.focus();
+    } catch (errore) {
+      if (mounted) {
+        setState(() => _messaggio = 'Overlay non disponibile: $errore');
+      }
+      await _ripristinaFinestra();
+    } finally {
+      _overlayInTransizione = false;
+    }
+  }
+
+  /// Ripristina la dashboard normale senza perdere profili o preferenze.
+  Future<void> _ripristinaFinestra() async {
+    await windowManager.hide();
+    if (Platform.isMacOS) {
+      try {
+        await _canaleFinestra.invokeMethod<void>('mostraDashboard');
+      } on MissingPluginException {
+        // Fallback per vecchie cartelle macos/ non aggiornate.
+      }
+    }
+    await windowManager.setAlwaysOnTop(false);
+    await windowManager.setBackgroundColor(const Color(0xFF17489E));
+    await windowManager.setHasShadow(true);
+    await windowManager.setTitleBarStyle(
+        TitleBarStyle.normal, windowButtonVisibility: true);
+    await windowManager.setResizable(true);
+    await windowManager.setMinimumSize(const Size(1100, 730));
+    if (_dimensioniDashboard != null) {
+      await windowManager.setBounds(_dimensioniDashboard!);
+    }
+    if (mounted) setState(() => _modalitaOverlay = false);
+    await WidgetsBinding.instance.endOfFrame;
+    if (_dashboardEraVisibile) {
+      await windowManager.show();
+    }
+  }
+
+  Future<void> _chiudiActionRing() async {
+    if (_overlayInTransizione || !_modalitaOverlay) return;
+    _overlayInTransizione = true;
+    try {
+      await _ripristinaFinestra();
+    } catch (errore) {
+      if (mounted) {
+        setState(() => _messaggio = 'Errore ripristino: $errore');
+      }
+    } finally {
+      _overlayInTransizione = false;
+    }
+  }
+
+  Future<void> _apriDashboardDaRing() async {
+    _dashboardEraVisibile = true;
+    await _chiudiActionRing();
+  }
+
+  Future<void> _selezionaDaOverlay(int indice) async {
+    // Chiudiamo la finestra fluttuante prima di avviare Finder/Terminale.
+    // Così il comando esterno non rimane coperto dal nostro Action Ring.
+    await _chiudiActionRing();
+    await _esegui(indice);
   }
 
   @override
@@ -248,6 +357,8 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     // Il concept è stato progettato su una tavola 1585×992.
     // FittedBox conserva le proporzioni senza spostare gli spicchi del Ring.
     // Le dimensioni della finestra nativa restano modificabili.
+    if (_modalitaOverlay) return _costruisciActionRingFluttuante();
+
     return Scaffold(
       backgroundColor: const Color(0xFF173FAF),
       body: LayoutBuilder(builder: (context, vincoli) {
@@ -301,6 +412,81 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     );
   }
 
+
+  /// Finestra compatta, trasparente e sempre in primo piano.
+  /// Questo è il vero Action Ring: nessuna dashboard viene disegnata qui.
+  Widget _costruisciActionRingFluttuante() {
+    return Material(
+      type: MaterialType.transparency,
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: (node, evento) {
+          if (evento is KeyDownEvent &&
+              evento.logicalKey == LogicalKeyboardKey.escape) {
+            _chiudiActionRing();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: SizedBox.expand(
+          child: Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: .72, end: 1),
+              duration: const Duration(milliseconds: 290),
+              curve: Curves.easeOutBack,
+              builder: (context, scala, child) => Transform.scale(
+                scale: scala,
+                child: Opacity(
+                  opacity: ((scala - .72) / .28).clamp(0, 1),
+                  child: child,
+                ),
+              ),
+              child: SizedBox(
+                width: 555, height: 555,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: RingUfficiale(
+                        diametro: 555,
+                        attivo: _azione,
+                        azioni: _azioniPersonalizzate,
+                        accento: _accento,
+                        onSelezione: _selezionaDaOverlay,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 4,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton.icon(
+                            onPressed: _apriDashboardDaRing,
+                            icon: const Icon(Icons.tune_rounded, size: 15),
+                            label: const Text('Dashboard'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              backgroundColor: const Color(0x99314A9D),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          IconButton.filledTonal(
+                            onPressed: _chiudiActionRing,
+                            tooltip: 'Chiudi Action Ring',
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _pannelloStudio() => _pannelloVetro(
     raggio: 32,
