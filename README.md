@@ -2,7 +2,7 @@
 
 **Un launcher radiale open source per desktop**, sviluppato in Flutter/Dart. Il progetto nasce per attivare un menu personalizzato con il pulsante superiore del Logitech MX Master 2S e si estende a mouse e trackpad.
 
-> **Versione 0.4.2 Dynamic Glass Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
+> **Versione 0.4.3 Floating 3D Preview.** Prototipo di laboratorio: macOS è stato provato con una versione precedente. Questa revisione richiede ancora test di compilazione sul Mac. Le funzioni indicate come sperimentali non sono garantite.
 
 ![GlassRing Studio — concept ufficiale Liquid Glass](assets/glassring-official-concept.jpg)
 
@@ -109,3 +109,9 @@ Si tratta di animazioni **renderizzate in Flutter**, non di autentico 3D geometr
 Gli otto spicchi del Ring ora hanno un **riflesso speculare mobile** che segue il puntatore all'interno del settore attivo. Il punto luminoso è interpolato in 110 ms, con campionamento degli spostamenti di almeno 7 punti per limitare ricostruzioni superflue. Il rilievo durante hover è più marcato (3,4%) e la risposta della pressione è preservata. I testi e il centro animano con curve più morbide; le animazioni rispettano `MediaQuery.disableAnimationsOf(context)` per la riduzione del movimento.
 
 I clic restano vincolati alla geometria degli spicchi e all'evento di rilascio nello stesso settore. Non vengono aggiunte dipendenze. L'effetto è simulato in Flutter, non richiede GPU esterne e deve essere verificato visivamente sul Mac per valutarne la fluidità.
+
+## v0.4.3 — Floating 3D Animation
+
+All'apertura dell'overlay gli otto settori si dispiegano dal centro con intervallo progressivo di circa 42 ms, ingrandimento (76→100%) e dissolvenza; il centro risponde allo stesso controller. Il menu diventa selezionabile solo al termine dell'apertura. Alla chiusura (Esc, hotkey, pulsante o selezione di un'azione), il Ring inverte l'animazione prima di ripristinare la finestra. La dashboard continua a utilizzare gli otto settori sempre visibili e non risente di queste transizioni.
+
+L'implementazione usa `AnimationController` e `AnimatedBuilder` Flutter senza pacchetti aggiuntivi; preserva la hit detection e i riflessi dinamici v0.4.2. Il test automatico comprende anche la prevenzione dei clic durante l'entrata. In modalità **Reduced Motion**, la durata delle transizioni viene azzerata. Questa è una preview che deve essere controllata visivamente su macOS prima di considerare definitivo il movimento dell'overlay.
