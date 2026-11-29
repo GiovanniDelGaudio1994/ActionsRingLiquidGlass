@@ -32,3 +32,7 @@
 - [x] Test UI di tap geometrico e hover (verifica CI in corso)
 - [ ] Test visivo di 3D Glass e latenza sull'overlay reale macOS
 - [ ] Materiali 3D avanzati e audio click opzionale
+
+- [x] v0.4.2: riflesso speculare che segue il puntatore, profondità hover rivista e animazione rispettosa di Reduced Motion
+- [x] Test di interazione per movimento ripetuto e uscita dal Ring
+- [ ] Prova grafica e prestazionale macOS v0.4.2 con overlay trasparente
