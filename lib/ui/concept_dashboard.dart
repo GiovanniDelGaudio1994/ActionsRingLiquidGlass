@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -5,8 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/azioni.dart';
+import '../services/rilevatore_dispositivi.dart';
+import 'sezioni_studio.dart';
 
 // GlassRing Studio — interfaccia ufficiale in Flutter.
 // Il riferimento visivo è assets/glassring-official-concept.jpg.
@@ -33,6 +37,13 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
   bool _visibile = true;
   bool _vetro = true;
   bool _hotkeyAttiva = false;
+  bool _hardwareInLettura = true;
+  Set<String> _prodottiHid = <String>{};
+  Timer? _timerHardware;
+  Color _accento = const Color(0xFF27D8FF);
+  final List<AzioneRing> _azioniPersonalizzate = [...azioniRing];
+  final List<String> _profili = ['Predefinito'];
+  String _profilo = 'Predefinito';
   int _azione = 0;
   int _dispositivo = 0;
   int _inizioCatalogo = 0;
@@ -43,6 +54,11 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
   void initState() {
     super.initState();
     _registraHotkey();
+    _caricaPreferenze();
+    _scansionaHardware();
+    _timerHardware = Timer.periodic(const Duration(seconds: 8), (_) {
+      _scansionaHardware();
+    });
   }
 
   /// Logitech Options può assegnare Ctrl+Alt+G a un pulsante del mouse.
@@ -65,16 +81,103 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
 
   @override
   void dispose() {
+    _timerHardware?.cancel();
     if (_hotkeyAttiva) hotKeyManager.unregister(_hotkey);
     super.dispose();
   }
 
+  Future<void> _scansionaHardware() async {
+    final prodotti = await RilevatoreDispositivi.nomiAttivi();
+    if (mounted) {
+      setState(() {
+        _hardwareInLettura = false;
+        _prodottiHid = prodotti;
+      });
+    }
+  }
+
+  bool _dispositivoConnesso(int indice) =>
+      !_hardwareInLettura &&
+      RilevatoreDispositivi.corrisponde(
+        dispositiviCatalogo[indice].nome, _prodottiHid);
+
+  Future<void> _caricaPreferenze() async {
+    final prefs = await SharedPreferences.getInstance();
+    final ids = prefs.getStringList('glassring_ordine_azioni') ?? [];
+    final elenco = [...azioniRing];
+    if (ids.length == elenco.length &&
+        ids.toSet().length == elenco.length &&
+        ids.every((id) => elenco.any((item) => item.id == id))) {
+      elenco.sort((a, b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
+    }
+    if (!mounted) return;
+    setState(() {
+      _vetro = prefs.getBool('glassring_vetro') ?? true;
+      _visibile = prefs.getBool('glassring_visibile') ?? true;
+      _accento = Color(prefs.getInt('glassring_accento') ?? 0xFF27D8FF);
+      _azioniPersonalizzate..clear()..addAll(elenco);
+      final salvati = prefs.getStringList('glassring_profili') ?? [];
+      _profili..clear()..add('Predefinito')
+          ..addAll(salvati.where((nome) => nome != 'Predefinito'));
+      final attivo = prefs.getString('glassring_profilo') ?? 'Predefinito';
+      _profilo = _profili.contains(attivo) ? attivo : 'Predefinito';
+    });
+  }
+
+  Future<void> _salvaPreferenze() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('glassring_vetro', _vetro);
+    await prefs.setBool('glassring_visibile', _visibile);
+    await prefs.setInt('glassring_accento', _accento.toARGB32());
+    await prefs.setStringList('glassring_ordine_azioni',
+      _azioniPersonalizzate.map((a) => a.id).toList());
+    await prefs.setStringList('glassring_profili', _profili);
+    await prefs.setString('glassring_profilo', _profilo);
+  }
+
+  void _impostaProfilo(String nome) {
+    setState(() => _profilo = nome);
+    _salvaPreferenze();
+  }
+
+  void _creaProfilo(String nome) {
+    if (_profili.any((x) => x.toLowerCase() == nome.toLowerCase())) {
+      setState(() => _messaggio = 'Profilo già esistente.');
+      return;
+    }
+    setState(() {
+      _profili.add(nome);
+      _profilo = nome;
+    });
+    _salvaPreferenze();
+  }
+
+  void _rimuoviProfilo(String nome) {
+    if (nome == 'Predefinito') return;
+    setState(() {
+      _profili.remove(nome);
+      if (_profilo == nome) _profilo = 'Predefinito';
+    });
+    _salvaPreferenze();
+  }
+
+  void _spostaAzione(int indice) {
+    setState(() {
+      final prossima = (indice + 1) % _azioniPersonalizzate.length;
+      final corrente = _azioniPersonalizzate[indice];
+      _azioniPersonalizzate[indice] = _azioniPersonalizzate[prossima];
+      _azioniPersonalizzate[prossima] = corrente;
+    });
+    _salvaPreferenze();
+  }
+
   Future<void> _esegui(int indice) async {
+    final azione = _azioniPersonalizzate[indice];
     setState(() {
       _azione = indice;
-      _messaggio = 'Esecuzione di ' + azioniRing[indice].titolo + '…';
+      _messaggio = 'Esecuzione di ' + azione.titolo + '…';
     });
-    final risposta = await EsecutoreAzioni.esegui(azioniRing[indice]);
+    final risposta = await EsecutoreAzioni.esegui(azione);
     if (mounted) setState(() => _messaggio = risposta);
   }
 
@@ -82,7 +185,8 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     setState(() {
       _dispositivo = indice;
       _messaggio = dispositiviCatalogo[indice].nome +
-          ': selezionato nel catalogo; connessione da verificare.';
+          ': ' + (_dispositivoConnesso(indice)
+              ? 'rilevato nel sistema.' : 'mouse non rilevato.');
     });
   }
 
@@ -110,13 +214,19 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
               child: Stack(children: [
                 const Positioned.fill(child: CustomPaint(
                     painter: _SfondoLiquidGlass())),
-                _barraTitolo(),
+                Positioned(
+                  top: 18, right: 45,
+                  child: _testo(_hotkeyAttiva ? '● Ctrl + Option + G attiva'
+                      : '● Hotkey non disponibile', 14, Colors.white),
+                ),
                 Positioned(
                   left: 98, top: 150,
                   child: _visibile
                       ? RingUfficiale(
                           diametro: 575,
                           attivo: _azione,
+                          azioni: _azioniPersonalizzate,
+                          accento: _accento,
                           onSelezione: _esegui,
                         )
                       : SizedBox(
@@ -143,34 +253,6 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     );
   }
 
-  Widget _barraTitolo() => Positioned(
-    top: 0, left: 0, right: 0, height: 44,
-    child: Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF193B82).withValues(alpha: .4),
-        border: Border(bottom: BorderSide(
-            color: Colors.white.withValues(alpha: .18))),
-      ),
-      child: Row(children: [
-        const SizedBox(width: 14),
-        for (final colore in [
-          const Color(0xFFFF605C),
-          const Color(0xFFFFBD44),
-          const Color(0xFF00CA4E),
-        ]) ...[
-          Container(width: 17, height: 17, decoration:
-              BoxDecoration(color: colore, shape: BoxShape.circle)),
-          const SizedBox(width: 12),
-        ],
-        const SizedBox(width: 12),
-        _testo('GlassRing Studio', 18, Colors.white, FontWeight.w800),
-        const Spacer(),
-        _testo(_hotkeyAttiva ? '● Hotkey attiva' : '● Hotkey da verificare',
-            14, Colors.white),
-        const SizedBox(width: 25),
-      ]),
-    ),
-  );
 
   Widget _pannelloStudio() => _pannelloVetro(
     raggio: 34,
@@ -186,7 +268,38 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
             bottomRight: Radius.circular(34),
           ),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: _sezione == 0
+          ? _contenutoDashboard()
+          : SezioneStudio(
+              sezione: _sezione,
+              titoloDispositivo: dispositiviCatalogo[_dispositivo].nome,
+              dispositivoRilevato: _dispositivoConnesso(_dispositivo),
+              prodottiHid: _prodottiHid,
+              profilo: _profilo,
+              profili: _profili,
+              sceltaProfilo: _impostaProfilo,
+              creaProfilo: _creaProfilo,
+              rimuoviProfilo: _rimuoviProfilo,
+              glass: _vetro,
+              setGlass: (v) { setState(() => _vetro = v); _salvaPreferenze(); },
+              ringVisibile: _visibile,
+              setRingVisibile: (v) {
+                setState(() => _visibile = v); _salvaPreferenze();
+              },
+              accento: _accento,
+              setAccento: (v) { setState(() => _accento = v); _salvaPreferenze(); },
+              scansione: _scansionaHardware,
+              azioni: _azioniPersonalizzate,
+              eseguiAzione: _esegui,
+              spostaAzione: _spostaAzione,
+              notifica: (msg) => setState(() => _messaggio = msg),
+            ),
+      )),
+    ]),
+  );
+
+
+  Widget _contenutoDashboard() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _testo('GlassRing Studio', 30, _inchiostro, FontWeight.w800),
           const SizedBox(height: 2),
           _testo('Universal Actions for Your Desktop',
@@ -225,10 +338,7 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Color(0xFF254879), fontSize: 11)),
-        ]),
-      )),
-    ]),
-  );
+        ]);
 
   Widget _barraLaterale() {
     const titoli = [
@@ -258,9 +368,8 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
                 onTap: () {
                   setState(() {
                     _sezione = i;
-                    _messaggio = i == 0
-                      ? 'Dashboard principale.'
-                      : titoli[i] + ': pannello avanzato in sviluppo.';
+                    _messaggio = i == 0 ? 'Dashboard principale.'
+                      : 'Sezione ' + titoli[i] + ' aperta.';
                   });
                 },
                 child: SizedBox(height: 47, child: Row(children: [
@@ -279,7 +388,7 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
             const BoxDecoration(
               color: Color(0xFF25E995), shape: BoxShape.circle)),
           const SizedBox(width: 7),
-          _testo('GlassRing v0.3.0', 12, _inchiostro,
+          _testo('GlassRing v0.3.1', 12, _inchiostro,
               FontWeight.w700),
         ]),
         const SizedBox(height: 4),
@@ -311,7 +420,9 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
                   decoration: const BoxDecoration(
                     color: Color(0xFFFFBF47), shape: BoxShape.circle)),
                 const SizedBox(width: 6),
-                _testo('Stato connessione non verificato',
+                _testo(_hardwareInLettura ? 'Verifica hardware…'
+                    : _dispositivoConnesso(_dispositivo) ? 'Mouse rilevato'
+                    : 'Mouse non rilevato',
                   12, const Color(0xFF25416C)),
               ]),
               const SizedBox(height: 9),
@@ -453,8 +564,8 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
               children: [
                 _testo(modello.nome, 15, Colors.white, FontWeight.w800),
                 const SizedBox(height: 7),
-                _testo(selezionato ? '● Selezionato' : '○ Nel catalogo',
-                    12, Colors.white),
+                _testo(_dispositivoConnesso(indice)
+                    ? '● Rilevato' : '○ Non rilevato', 12, Colors.white),
               ],
             )),
           ]),
@@ -511,11 +622,15 @@ class RingUfficiale extends StatelessWidget {
     super.key,
     required this.diametro,
     required this.attivo,
+    required this.azioni,
+    required this.accento,
     required this.onSelezione,
   });
 
   final double diametro;
   final int attivo;
+  final List<AzioneRing> azioni;
+  final Color accento;
   final ValueChanged<int> onSelezione;
 
   @override
@@ -526,9 +641,9 @@ class RingUfficiale extends StatelessWidget {
       width: diametro, height: diametro,
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(
-          painter: _PittoreSpicchi(selezionato: attivo),
+          painter: _PittoreSpicchi(selezionato: attivo, accento: accento),
         )),
-        for (var indice = 0; indice < azioniRing.length; indice++)
+        for (var indice = 0; indice < azioni.length; indice++)
           Positioned(
             left: centro +
                 math.cos(-math.pi / 2 + indice * math.pi / 4) *
@@ -543,12 +658,12 @@ class RingUfficiale extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(azioniRing[indice].icona,
+                  Icon(azioni[indice].icona,
                     size: 43, color: Colors.white,
                     shadows: const [Shadow(
                       color: Color(0xCC12439C), blurRadius: 12)]),
                   const SizedBox(height: 9),
-                  _testo(azioniRing[indice].titolo, 17,
+                  _testo(azioni[indice].titolo, 17,
                     Colors.white, FontWeight.w700),
                 ],
               ),
@@ -586,8 +701,9 @@ class RingUfficiale extends StatelessWidget {
 }
 
 class _PittoreSpicchi extends CustomPainter {
-  const _PittoreSpicchi({required this.selezionato});
+  const _PittoreSpicchi({required this.selezionato, required this.accento});
   final int selezionato;
+  final Color accento;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -619,7 +735,7 @@ class _PittoreSpicchi extends CustomPainter {
         ..arcTo(esterno, a + ampiezza, -ampiezza, false)
         ..close();
       final base = i == selezionato
-        ? <Color>[const Color(0xFF22DFFF), const Color(0xFF416FE9)]
+        ? <Color>[accento, const Color(0xFF416FE9)]
         : i >= 4
           ? <Color>[const Color(0xFFA383EB), const Color(0xFF416FD6)]
           : <Color>[const Color(0xFF79C7FF), const Color(0xFF455BCE)];
@@ -638,7 +754,8 @@ class _PittoreSpicchi extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PittoreSpicchi oldDelegate) =>
-      oldDelegate.selezionato != selezionato;
+      oldDelegate.selezionato != selezionato ||
+      oldDelegate.accento != accento;
 }
 
 /// Ritaglia dal concept originale SOLO la zona illustrativa del mouse.
