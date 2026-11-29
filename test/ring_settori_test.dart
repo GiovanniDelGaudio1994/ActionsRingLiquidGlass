@@ -97,4 +97,28 @@ void main() {
     await mouse.removePointer();
   });
 
+
+  testWidgets('Overlay: lenti si aprono prima di consentire la selezione',
+      (tester) async {
+    final eseguite = <int>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Center(child: RingUfficiale(
+        diametro: 530,
+        animateEntrance: true,
+        attivo: 0,
+        azioni: azioniRing,
+        accento: Colors.cyan,
+        onSelezione: eseguite.add,
+      ))),
+    ));
+
+    final origine = tester.getTopLeft(find.byType(RingUfficiale));
+    // La selezione durante l'animazione deve essere ignorata.
+    await tester.tapAt(origine + const Offset(265, 95));
+    expect(eseguite, isEmpty);
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.tapAt(origine + const Offset(265, 95));
+    expect(eseguite, [0]);
+  });
+
 }
