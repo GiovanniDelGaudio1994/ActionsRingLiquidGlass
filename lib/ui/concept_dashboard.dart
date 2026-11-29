@@ -1286,49 +1286,65 @@ Path _geometriaSettore(Size size, int indice) {
 /// I riflessi e il bordo vengono dipinti sopra i ClipPath.
 /// Il bordo rimane visibile anche quando l'effetto Liquid Glass è disattivato.
 /// Contorni luminosi delle otto lenti, indipendenti dal loro colore.
+/// Bordo di vetro con tre livelli: ombra, riflesso e filo luminoso.
+/// La risposta a hover e pressione è indipendente dalla selezione attiva.
 class _ContorniRingPainter extends CustomPainter {
-  const _ContorniRingPainter({required this.accento, required this.attivo});
+  const _ContorniRingPainter({
+    required this.accento,
+    required this.attivo,
+    this.sorvolato,
+    this.premuto,
+  });
+
   final Color accento;
   final int attivo;
+  final int? sorvolato;
+  final int? premuto;
 
   @override
   void paint(Canvas canvas, Size size) {
     for (var i = 0; i < 8; i++) {
       final path = _geometriaSettore(size, i);
-      final colore = i == attivo ? accento : const Color(0xFFCDF6FF);
+      final hover = i == sorvolato;
+      final press = i == premuto;
+      final colore = hover || i == attivo
+          ? accento : const Color(0xFFCDF6FF);
 
-      // Primo passaggio: alone diffuso, senza riempire l'interno.
       canvas.drawPath(
         path,
         Paint()
-          ..color = colore.withValues(alpha: .52)
+          ..color = colore.withValues(
+            alpha: hover ? .87 : press ? .35 : .52)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 11
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
+          ..strokeWidth = hover ? 16 : 10
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
       );
-      // Secondo passaggio: bordo preciso e brillante.
+
+      // Luce speculare: più forte sul settore sotto al puntatore.
       canvas.drawPath(
         path,
         Paint()
-          ..color = Colors.white.withValues(alpha: .93)
+          ..color = Colors.white.withValues(
+            alpha: hover ? 1 : press ? .62 : .91)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5
+          ..strokeWidth = hover ? 3.8 : 2.5
           ..strokeJoin = StrokeJoin.round,
       );
-      // Sottile luce azzurra che rafforza il contrasto sulle aree chiare.
+
       canvas.drawPath(
         path,
         Paint()
-          ..color = colore.withValues(alpha: .20)
+          ..color = colore.withValues(alpha: hover ? .48 : .20)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 4,
+          ..strokeWidth = hover ? 6 : 4,
       );
     }
   }
 
   @override
   bool shouldRepaint(covariant _ContorniRingPainter old) =>
-      old.accento != accento || old.attivo != attivo;
+      old.accento != accento || old.attivo != attivo ||
+      old.sorvolato != sorvolato || old.premuto != premuto;
 }
 
 /// Ritaglia dal concept originale SOLO la zona illustrativa del mouse.
