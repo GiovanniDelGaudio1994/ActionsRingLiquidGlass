@@ -617,17 +617,34 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(raggio),
       child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: _vetro ? 18 : 0,
-            sigmaY: _vetro ? 18 : 0),
+        filter: ui.ImageFilter.blur(sigmaX: _vetro ? 25 : 0,
+            sigmaY: _vetro ? 25 : 0),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(raggio),
-            color: const Color(0xFF9CD1FF).withValues(alpha: opacita),
-            border: Border.all(color: Colors.white.withValues(alpha: .6),
-                width: 1.3),
-            boxShadow: [BoxShadow(
-              color: _azzurro.withValues(alpha: .20),
-              blurRadius: 36)],
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: _vetro
+                  ? [
+                      const Color(0xFFE9ECFF).withValues(alpha: opacita + .17),
+                      const Color(0xFFB1CDFF).withValues(alpha: opacita + .05),
+                      const Color(0xFF75BFF5).withValues(alpha: opacita),
+                    ]
+                  : [
+                      const Color(0xFFC8DAF8).withValues(alpha: opacita),
+                      const Color(0xFF86AFEA).withValues(alpha: opacita),
+                    ],
+            ),
+            border: Border.all(
+                color: Colors.white.withValues(alpha: .70), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: _azzurro.withValues(alpha: .22),
+                blurRadius: 35,
+                spreadRadius: 1,
+              ),
+            ],
           ),
           child: child,
         ),
@@ -641,7 +658,12 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     padding: padding,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(22),
-      color: const Color(0xFFDCEBFF).withValues(alpha: .50),
+      gradient: LinearGradient(
+        colors: [
+          Colors.white.withValues(alpha: .55),
+          const Color(0xFFCAE0FF).withValues(alpha: .45),
+        ],
+      ),
       border: Border.all(color: Colors.white.withValues(alpha: .75),
           width: 1.3),
     ),
@@ -932,48 +954,74 @@ class _PittoreRitaglio extends CustomPainter {
 }
 
 /// Sfondo interamente vettoriale: gradiente e nastri luminosi curvi.
+/// Sfondo vettoriale ispirato al concept: seta blu/viola e riflessi.
+/// L'immagine del concept NON viene usata come sfondo dell'app: ogni
+/// elemento del layout rimane interattivo e indipendente.
 class _SfondoLiquidGlass extends CustomPainter {
   const _SfondoLiquidGlass();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final quadro = Offset.zero & size;
-    canvas.drawRect(quadro, Paint()..shader = ui.Gradient.linear(
-      Offset.zero, Offset(size.width, size.height),
-      const [
-        Color(0xFF06519C),
-        Color(0xFF2955D2),
-        Color(0xFF7553D3),
-        Color(0xFF077AC8),
-      ],
-      const [.0, .32, .68, 1],
-    ));
+    final area = Offset.zero & size;
+    canvas.drawRect(area, Paint()
+      ..shader = ui.Gradient.linear(
+        Offset.zero,
+        Offset(size.width, size.height),
+        const [
+          Color(0xFF1656B3),
+          Color(0xFF3B78D9),
+          Color(0xFF8068D8),
+          Color(0xFF1777CD),
+        ],
+        const [.0, .38, .69, 1.0],
+      ));
 
-    final raggi = <(Offset, double, Color)>[
-      (const Offset(230, 200), 460, const Color(0xFF00CFFF)),
-      (const Offset(780, 285), 550, const Color(0xFFE7A7FF)),
-      (const Offset(1410, 140), 610, const Color(0xFF61DCFF)),
-      (const Offset(65, 760), 580, const Color(0xFFBE61FD)),
+    final bagliori = <(Offset, double, Color)>[
+      (const Offset(70, 280), 590, const Color(0xFF23D2FF)),
+      (const Offset(800, 90), 640, const Color(0xFFE7C5FF)),
+      (const Offset(1570, 200), 590, const Color(0xFF3FDBFF)),
+      (const Offset(210, 970), 620, const Color(0xFFCA79FD)),
     ];
-    for (final (centro, raggio, colore) in raggi) {
-      canvas.drawCircle(centro, raggio,
-        Paint()..shader = ui.Gradient.radial(
-          centro, raggio,
-          [colore.withValues(alpha: .55), Colors.transparent],
-        ));
+    for (final (punto, raggio, colore) in bagliori) {
+      canvas.drawCircle(punto, raggio, Paint()
+        ..shader = ui.Gradient.radial(punto, raggio, [
+          colore.withValues(alpha: .45),
+          colore.withValues(alpha: .16),
+          Colors.transparent,
+        ], const [.0, .38, 1]));
     }
-    for (var i = 0; i < 3; i++) {
-      final percorso = Path()
-        ..moveTo(-220, 270 + i * 148)
-        ..cubicTo(310, 680 - i * 94,
-          635, 45 + i * 100,
-          860, -120 + i * 100)
-        ..quadraticBezierTo(1200, 430 + i * 50, 1690, 45 + i * 250);
-      canvas.drawPath(percorso, Paint()
-        ..color = Colors.white.withValues(alpha: i == 1 ? .16 : .29)
-        ..strokeWidth = i == 1 ? 70 : 12
+
+    // Nastri translucidi: ombra, superficie e contorno lucido.
+    final nastri = <Path>[
+      Path()
+        ..moveTo(-230, 45)
+        ..cubicTo(245, 490, 270, -210, 780, -70)
+        ..cubicTo(1160, 135, 1060, 470, 1790, -120),
+      Path()
+        ..moveTo(-230, 430)
+        ..cubicTo(330, -10, 450, 880, 1040, 350)
+        ..cubicTo(1220, 185, 1380, 170, 1740, 440),
+      Path()
+        ..moveTo(-180, 955)
+        ..cubicTo(260, 520, 490, 1200, 820, 790)
+        ..cubicTo(1060, 540, 1360, 885, 1790, 640),
+    ];
+    for (var i = 0; i < nastri.length; i++) {
+      final nastro = nastri[i];
+      canvas.drawPath(nastro, Paint()
+        ..color = const Color(0xFFC7A0FF).withValues(alpha: .18)
+        ..strokeWidth = 180
         ..style = PaintingStyle.stroke
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 48));
+      canvas.drawPath(nastro, Paint()
+        ..color = Colors.white.withValues(alpha: .14)
+        ..strokeWidth = 32
+        ..style = PaintingStyle.stroke
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13));
+      canvas.drawPath(nastro, Paint()
+        ..color = Colors.white.withValues(alpha: i == 0 ? .46 : .29)
+        ..strokeWidth = i == 0 ? 3.0 : 2.3
+        ..style = PaintingStyle.stroke);
     }
   }
 
