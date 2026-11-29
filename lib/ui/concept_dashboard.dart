@@ -372,9 +372,35 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
                 const Positioned.fill(child: CustomPaint(
                     painter: _SfondoLiquidGlass())),
                 Positioned(
-                  top: 18, right: 45,
-                  child: _testo(_hotkeyAttiva ? '● Ctrl + Option + G attiva'
-                      : '● Hotkey non disponibile', 14, Colors.white),
+                  top: 12, right: 40,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _testo(
+                        _hotkeyAttiva
+                            ? '● Ctrl + Option + G attiva'
+                            : '● Hotkey non disponibile',
+                        14,
+                        Colors.white,
+                      ),
+                      const SizedBox(width: 16),
+                      TextButton.icon(
+                        onPressed: () async {
+                          // Nasconde soltanto la dashboard: il processo e la
+                          // scorciatoia globale restano disponibili.
+                          await windowManager.hide();
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor:
+                              Colors.white.withValues(alpha: .15),
+                        ),
+                        icon: const Icon(Icons.visibility_off_outlined,
+                            size: 17),
+                        label: const Text('Modalità discreta'),
+                      ),
+                    ],
+                  ),
                 ),
                 Positioned(
                   left: kRingLeft, top: kRingTop,
