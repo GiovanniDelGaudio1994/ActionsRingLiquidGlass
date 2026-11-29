@@ -24,17 +24,17 @@ const _violetto = Color(0xFFB46BFF);
 // Il Ring e la fascia dispositivi rimangono separati senza sovrapposizioni.
 const double kLarghezzaCanvas = 1585;
 const double kAltezzaCanvas = 992;
-const double kRingSize = 558;
-const double kRingLeft = 93;
-const double kRingTop = 120;
-const double kPannelloLeft = 705;
+const double kRingSize = 530;
+const double kRingLeft = 94;
+const double kRingTop = 141;
+const double kPannelloLeft = 731;
 const double kPannelloTop = 88;
-const double kPannelloWidth = 830;
-const double kPannelloHeight = 645;
+const double kPannelloWidth = 797;
+const double kPannelloHeight = 634;
 const double kScaffaleLeft = 44;
-const double kScaffaleTop = 787;
+const double kScaffaleTop = 792;
 const double kScaffaleWidth = 1495;
-const double kScaffaleHeight = 155;
+const double kScaffaleHeight = 150;
 
 class ConceptDashboard extends StatefulWidget {
   const ConceptDashboard({super.key});
@@ -715,9 +715,41 @@ class RingUfficiale extends StatelessWidget {
     return SizedBox(
       width: diametro, height: diametro,
       child: Stack(children: [
-        Positioned.fill(child: CustomPaint(
-          painter: _PittoreSpicchi(selezionato: attivo, accento: accento),
-        )),
+        // Ogni settore è un livello Widget realmente ritagliato.
+        // La versione precedente dipendeva da un unico painter e sul Mac
+        // mostrava soltanto le icone. I ClipPath rendono i settori autonomi.
+        for (var settore = 0; settore < 8; settore++)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipPath(
+                clipper: _SettoreVetroClipper(settore),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-.48, -.72),
+                      radius: 1.2,
+                      colors: settore == attivo
+                          ? [accento, const Color(0xFF5E9FF6),
+                              const Color(0xFF594FC0)]
+                          : settore <= 2 || settore == 7
+                              ? const [Color(0xFF8CEBFF),
+                                  Color(0xFF6EAFE9), Color(0xFF5968C5)]
+                              : const [Color(0xFFE3B6FF),
+                                  Color(0xFF939DEB), Color(0xFF6E60D0)],
+                    ),
+                    borderRadius: BorderRadius.circular(0),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _ContorniRingPainter(accento: accento, attivo: attivo),
+            ),
+          ),
+        ),
         for (var indice = 0; indice < azioni.length; indice++)
           Positioned(
             left: centro +
@@ -807,128 +839,78 @@ class _LogoSpirale extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// I settori hanno bordi arrotondati e un bagliore separato dal riempimento.
-/// In questo modo il Ring ricorda le otto lenti di vetro del concept,
-/// anziché apparire come una semplice torta a spicchi.
-/// Disegna davvero tutti gli otto settori nel loro rispettivo angolo.
-/// In v0.3.3 il tracciato smussato poteva piegarsi e oscurare sette lenti.
-/// La v0.3.4 usa due archi concentrici per un settore anulare affidabile.
-class _PittoreSpicchi extends CustomPainter {
-  const _PittoreSpicchi({required this.selezionato, required this.accento});
+/// Path di un singolo settore anulare: due archi concentrici.
+/// Un ClipPath dedicato per spicchio evita l'effetto «icone sospese»
+/// osservato nella v0.3.4 in alcune configurazioni del renderer macOS.
+class _SettoreVetroClipper extends CustomClipper<Path> {
+  const _SettoreVetroClipper(this.indice);
+  final int indice;
 
-  final int selezionato;
+  @override
+  Path getClip(Size size) => _geometriaSettore(size, indice);
+
+  @override
+  bool shouldReclip(covariant _SettoreVetroClipper oldClipper) =>
+      oldClipper.indice != indice;
+}
+
+/// La geometria è comune al ritaglio colorato e al bordo lucido.
+/// I bordi non dipendono dal gradiente e le otto lenti rimangono separate.
+Path _geometriaSettore(Size size, int indice) {
+  final centro = Offset(size.width / 2, size.height / 2);
+  final esterno = size.shortestSide * .485;
+  final interno = size.shortestSide * .182;
+  const passo = math.pi / 4;
+  const spazio = .028;
+  final inizio = -math.pi / 2 - passo / 2 + indice * passo + spazio;
+  final angolo = passo - 2 * spazio;
+  final fine = inizio + angolo;
+
+  Offset punto(double r, double a) =>
+      Offset(centro.dx + r * math.cos(a), centro.dy + r * math.sin(a));
+
+  // Path.arcTo con useCenter=false percorre due circonferenze.
+  // Le direzioni opposte chiudono un settore ad anello, senza incroci.
+  return Path()
+    ..moveTo(punto(esterno, inizio).dx, punto(esterno, inizio).dy)
+    ..arcTo(Rect.fromCircle(center: centro, radius: esterno),
+        inizio, angolo, false)
+    ..lineTo(punto(interno, fine).dx, punto(interno, fine).dy)
+    ..arcTo(Rect.fromCircle(center: centro, radius: interno),
+        fine, -angolo, false)
+    ..close();
+}
+
+/// I riflessi e il bordo vengono dipinti sopra i ClipPath.
+/// Il bordo rimane visibile anche quando l'effetto Liquid Glass è disattivato.
+class _ContorniRingPainter extends CustomPainter {
+  const _ContorniRingPainter({required this.accento, required this.attivo});
   final Color accento;
+  final int attivo;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final centro = Offset(size.width / 2, size.height / 2);
-    final raggioEsterno = size.width * .476;
-    final raggioInterno = size.width * .180;
-    final rEsterno = Rect.fromCircle(center: centro, radius: raggioEsterno);
-    final rInterno = Rect.fromCircle(center: centro, radius: raggioInterno);
-
-    // Alone sotto la corona, senza coprire le icone.
-    canvas.drawCircle(
-      centro, raggioEsterno,
-      Paint()
-        ..color = const Color(0xFF61E8FF).withValues(alpha: .26)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 13
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
-    );
-
     for (var i = 0; i < 8; i++) {
-      const passo = math.pi / 4;
-      const margineAngolare = .025;
-      final a0 = -math.pi / 2 - passo / 2 +
-          i * passo + margineAngolare;
-      final ampiezza = passo - 2 * margineAngolare;
-      final a1 = a0 + ampiezza;
-
-      Offset punto(double raggio, double angolo) => Offset(
-        centro.dx + math.cos(angolo) * raggio,
-        centro.dy + math.sin(angolo) * raggio,
-      );
-
-      // Il contorno percorre l'arco esterno in senso orario e quello
-      // interno in senso opposto. Non si incrocia, nemmeno a 0°/360°.
-      final partenza = punto(raggioInterno, a0);
-      final profilo = Path()
-        ..moveTo(partenza.dx, partenza.dy)
-        ..lineTo(punto(raggioEsterno, a0).dx, punto(raggioEsterno, a0).dy)
-        ..arcTo(rEsterno, a0, ampiezza, false)
-        ..lineTo(punto(raggioInterno, a1).dx, punto(raggioInterno, a1).dy)
-        ..arcTo(rInterno, a1, -ampiezza, false)
-        ..close();
-
-      final evidenziato = i == selezionato;
-      final colori = evidenziato
-          ? [accento, const Color(0xFF567DE1), const Color(0xFF6651CC)]
-          : i <= 2 || i == 7
-              ? const [
-                  Color(0xFF6DE3FF),
-                  Color(0xFF77A8F0),
-                  Color(0xFF5A67CD),
-                ]
-              : const [
-                  Color(0xFFC48FFF),
-                  Color(0xFF9299EC),
-                  Color(0xFF6057CF),
-                ];
-
-      canvas.drawPath(
-        profilo,
+      final path = _geometriaSettore(size, i);
+      final colore = i == attivo ? accento : const Color(0xFFC9F5FF);
+      canvas.drawPath(path,
         Paint()
-          ..color = (evidenziato
-                  ? accento
-                  : const Color(0xFF8EDCFF))
-              .withValues(alpha: .43)
+          ..color = colore.withValues(alpha: .65)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = evidenziato ? 9 : 6
-          ..strokeJoin = StrokeJoin.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
-      );
-
-      canvas.drawPath(
-        profilo,
-        Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(centro.dx - raggioEsterno,
-                centro.dy - raggioEsterno),
-            Offset(centro.dx + raggioEsterno,
-                centro.dy + raggioEsterno),
-            colori,
-          ),
-      );
-      // Riflesso superiore trasparente: visibile senza coprire i colori.
-      canvas.drawPath(
-        profilo,
-        Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(centro.dx, centro.dy - raggioEsterno),
-            Offset(centro.dx, centro.dy + raggioEsterno),
-            [
-              Colors.white.withValues(alpha: .29),
-              Colors.white.withValues(alpha: .035),
-              Colors.transparent,
-            ],
-          ),
-      );
-      canvas.drawPath(
-        profilo,
+          ..strokeWidth = 8
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 15));
+      canvas.drawPath(path,
         Paint()
           ..color = Colors.white.withValues(alpha: .92)
           ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 2.1,
-      );
+          ..strokeWidth = 2.3
+          ..strokeJoin = StrokeJoin.round);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _PittoreSpicchi oldDelegate) =>
-      oldDelegate.selezionato != selezionato ||
-      oldDelegate.accento != accento;
+  bool shouldRepaint(covariant _ContorniRingPainter old) =>
+      old.accento != accento || old.attivo != attivo;
 }
 
 /// Ritaglia dal concept originale SOLO la zona illustrativa del mouse.
