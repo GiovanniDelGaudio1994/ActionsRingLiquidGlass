@@ -101,26 +101,35 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
       RilevatoreDispositivi.corrisponde(
         dispositiviCatalogo[indice].nome, _prodottiHid);
 
+  /// Ogni profilo conserva un ordinamento indipendente degli otto spicchi.
+  List<AzioneRing> _ordineDaIds(List<String>? ids) {
+    final result = [...azioniRing];
+    if (ids != null && ids.length == result.length &&
+        ids.toSet().length == result.length &&
+        ids.every((id) => result.any((azione) => azione.id == id))) {
+      result.sort((a, b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
+    }
+    return result;
+  }
+
   Future<void> _caricaPreferenze() async {
     final prefs = await SharedPreferences.getInstance();
-    final ids = prefs.getStringList('glassring_ordine_azioni') ?? [];
-    final elenco = [...azioniRing];
-    if (ids.length == elenco.length &&
-        ids.toSet().length == elenco.length &&
-        ids.every((id) => elenco.any((item) => item.id == id))) {
-      elenco.sort((a, b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
-    }
+    final salvati = prefs.getStringList('glassring_profili') ?? <String>[];
+    final nomi = <String>['Predefinito',
+      ...salvati.where((nome) => nome != 'Predefinito')];
+    final nomeSalvato = prefs.getString('glassring_profilo') ?? 'Predefinito';
+    final attivo = nomi.contains(nomeSalvato) ? nomeSalvato : 'Predefinito';
+    final ids = prefs.getStringList('glassring_ordine_$attivo') ??
+      (attivo == 'Predefinito'
+        ? prefs.getStringList('glassring_ordine_azioni') : null);
     if (!mounted) return;
     setState(() {
       _vetro = prefs.getBool('glassring_vetro') ?? true;
       _visibile = prefs.getBool('glassring_visibile') ?? true;
       _accento = Color(prefs.getInt('glassring_accento') ?? 0xFF27D8FF);
-      _azioniPersonalizzate..clear()..addAll(elenco);
-      final salvati = prefs.getStringList('glassring_profili') ?? [];
-      _profili..clear()..add('Predefinito')
-          ..addAll(salvati.where((nome) => nome != 'Predefinito'));
-      final attivo = prefs.getString('glassring_profilo') ?? 'Predefinito';
-      _profilo = _profili.contains(attivo) ? attivo : 'Predefinito';
+      _azioniPersonalizzate..clear()..addAll(_ordineDaIds(ids));
+      _profili..clear()..addAll(nomi);
+      _profilo = attivo;
     });
   }
 
@@ -129,15 +138,25 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     await prefs.setBool('glassring_vetro', _vetro);
     await prefs.setBool('glassring_visibile', _visibile);
     await prefs.setInt('glassring_accento', _accento.toARGB32());
-    await prefs.setStringList('glassring_ordine_azioni',
-      _azioniPersonalizzate.map((a) => a.id).toList());
+    await prefs.setStringList('glassring_ordine_$_profilo',
+        _azioniPersonalizzate.map((a) => a.id).toList());
     await prefs.setStringList('glassring_profili', _profili);
     await prefs.setString('glassring_profilo', _profilo);
   }
 
-  void _impostaProfilo(String nome) {
-    setState(() => _profilo = nome);
-    _salvaPreferenze();
+  Future<void> _impostaProfilo(String nome) async {
+    if (!_profili.contains(nome)) return;
+    final prefs = await SharedPreferences.getInstance();
+    final ids = prefs.getStringList('glassring_ordine_$nome') ??
+      (nome == 'Predefinito'
+        ? prefs.getStringList('glassring_ordine_azioni') : null);
+    if (!mounted) return;
+    setState(() {
+      _profilo = nome;
+      _azioniPersonalizzate..clear()..addAll(_ordineDaIds(ids));
+      _messaggio = 'Profilo $nome attivato.';
+    });
+    await _salvaPreferenze();
   }
 
   void _creaProfilo(String nome) {
@@ -148,6 +167,9 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     setState(() {
       _profili.add(nome);
       _profilo = nome;
+      // Un nuovo profilo parte con l'ordine originale.
+      _azioniPersonalizzate..clear()..addAll(azioniRing);
+      _messaggio = 'Profilo $nome creato.';
     });
     _salvaPreferenze();
   }
@@ -156,9 +178,17 @@ class _StatoConceptDashboard extends State<ConceptDashboard> {
     if (nome == 'Predefinito') return;
     setState(() {
       _profili.remove(nome);
-      if (_profilo == nome) _profilo = 'Predefinito';
+      if (_profilo == nome) {
+        _profilo = 'Predefinito';
+        _azioniPersonalizzate..clear()..addAll(azioniRing);
+      }
     });
-    _salvaPreferenze();
+    // Rimuovere il nome dal catalogo rende il profilo inaccessibile;
+    // la pulizia della vecchia chiave viene eseguita separatamente.
+    SharedPreferences.getInstance().then((prefs) async {
+      await prefs.remove('glassring_ordine_$nome');
+      await _salvaPreferenze();
+    });
   }
 
   void _spostaAzione(int indice) {
