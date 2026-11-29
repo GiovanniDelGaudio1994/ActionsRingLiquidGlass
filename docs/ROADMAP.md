@@ -7,7 +7,11 @@
 - [ ] Foto autentiche dei mouse con licenze di distribuzione verificate
 - [ ] Overlay autonomo accanto al puntatore
 - [ ] Rilevamento HID affidabile del MX Master 2S e del trackpad K304
-- [ ] Profili modificabili e persistenti
+- [x] Profili con ordine delle azioni indipendente e preferenze persistenti
+- [x] Sezioni navigabili per Actions, Profiles, Devices, Appearance e Settings
+- [x] Sostituzione dei pulsanti finestra fittizi con quelli di macOS
+- [x] Prima scansione HID nominale su macOS (sperimentale)
+- [ ] Rilevamento HID completo e affidabile di tutti i modelli
 - [ ] Test macOS dell'attuale commit
 - [ ] Build e test Windows/Linux
 - [ ] Gesture Engine e feedback visivo/sonoro
